@@ -147,17 +147,27 @@ function WeekGrid({ plan: p }: { plan: PlanLite }) {
       )}
       <div className="overflow-x-auto overscroll-x-contain">
         <div className="grid snap-x auto-cols-[8.25rem] grid-flow-col gap-2 p-3">
-          {p.days.map((d) => {
+          {p.days.map((d, idx) => {
             const list = p.activities.filter((a) => a.ymd === d.ymd);
+            // Sábado y domingo: solo cambia el fondo (gris suave). Las tarjetas
+            // de actividad conservan sus colores.
+            const weekend = idx >= 5;
             return (
               <div
                 key={d.ymd}
-                className="flex snap-start flex-col overflow-hidden rounded-xl border border-gris/15 bg-blanco"
+                className={
+                  "flex snap-start flex-col overflow-hidden rounded-xl border border-gris/15 " +
+                  (weekend ? "bg-gris/10" : "bg-blanco")
+                }
               >
                 <div
                   className={
                     "flex items-baseline justify-center gap-1.5 border-b border-gris/10 px-2 py-1.5 text-center " +
-                    (list.length > 0 ? "bg-beige/70" : "bg-beige/30")
+                    (weekend
+                      ? "bg-gris/20"
+                      : list.length > 0
+                        ? "bg-beige/70"
+                        : "bg-beige/30")
                   }
                 >
                   <span className="text-[11px] font-bold uppercase tracking-wide text-gris">

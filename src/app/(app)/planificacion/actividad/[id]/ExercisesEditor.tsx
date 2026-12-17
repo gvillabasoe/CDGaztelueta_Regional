@@ -88,6 +88,9 @@ export function ExercisesEditor({
 
   async function save() {
     // Validación mínima: el nombre o tarea sigue siendo obligatorio.
+    // Descripción, objetivo, duración y máximo de puntos ya no se muestran ni
+    // se editan, pero se reenvían tal como estaban guardados: los datos
+    // antiguos no se pierden ni provocan errores.
     const payload: ExerciseInput[] = drafts
       .filter((d) => d.task.trim())
       .map((d) => ({
@@ -189,28 +192,6 @@ export function ExercisesEditor({
               value={d.task}
               onChange={(e) => patch(d.key, { task: e.target.value })}
             />
-            <textarea
-              className="field"
-              rows={2}
-              placeholder="Descripción (opcional)"
-              value={d.description}
-              onChange={(e) => patch(d.key, { description: e.target.value })}
-            />
-            <div className="grid grid-cols-2 gap-2">
-              <input
-                className="field"
-                placeholder="Objetivo (opcional)"
-                value={d.objective}
-                onChange={(e) => patch(d.key, { objective: e.target.value })}
-              />
-              <input
-                className="field"
-                placeholder="Duración (opcional)"
-                value={d.duration}
-                onChange={(e) => patch(d.key, { duration: e.target.value })}
-              />
-            </div>
-
             <div className="flex items-center justify-between rounded-lg bg-beige px-3 py-2">
               <span className="flex items-center gap-1.5 text-sm font-medium text-negro">
                 <Trophy size={15} className="text-dorado" />
@@ -224,25 +205,15 @@ export function ExercisesEditor({
             </div>
 
             {d.scorable && (
-              <div className="space-y-2 rounded-lg border border-dorado/40 p-2">
-                <input
-                  className="field"
-                  inputMode="numeric"
-                  placeholder="Máximo de puntos (opcional)"
-                  value={d.maxPoints}
-                  onChange={(e) => patch(d.key, { maxPoints: e.target.value })}
-                />
+              <div className="rounded-lg border border-dorado/40 p-2">
                 <textarea
                   className="field"
-                  rows={2}
-                  placeholder="Sistema de puntuación (opcional). Ej.: Ganador 5, segundo 3, tercero 1."
+                  rows={3}
+                  aria-label="Sistema de puntuación"
+                  placeholder="Sistema de puntuación. Ej.: 1.º → 5 puntos, 2.º → 3 puntos, 3.º → 1 punto"
                   value={d.scoringInfo}
                   onChange={(e) => patch(d.key, { scoringInfo: e.target.value })}
                 />
-                <p className="text-[11px] text-gris">
-                  Marcar como puntuable no asigna puntos. Guarda y usa “Asignar
-                  puntos” tras el entrenamiento.
-                </p>
               </div>
             )}
           </div>
