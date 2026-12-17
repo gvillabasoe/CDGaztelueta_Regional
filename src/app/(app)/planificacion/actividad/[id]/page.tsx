@@ -215,8 +215,9 @@ export default async function ActivityPage({
         <div className="space-y-2 p-4 text-sm text-negro">
           {isMatch && (
             <p className="font-display text-xl font-semibold">
-              CD Gaztelueta {activity.kitLocal ? "vs" : "@"}{" "}
-              {activity.opponent || "—"}
+              {activity.kitLocal
+                ? `CD Gaztelueta vs ${activity.opponent || "—"}`
+                : `${activity.opponent || "—"} vs CD Gaztelueta`}
             </p>
           )}
           <p className="flex items-center gap-2 capitalize">
