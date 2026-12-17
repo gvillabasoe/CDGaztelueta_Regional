@@ -13,7 +13,6 @@ import {
   Eye,
   EyeOff,
   ChevronRight,
-  Users,
 } from "lucide-react";
 import { setPublished, deletePlan } from "@/actions/plan";
 
@@ -30,7 +29,6 @@ export type ActivityLite = {
   callTime: string | null;
   kitLocal: boolean | null;
   exerciseCount: number;
-  calledCount: number;
   goingCount: number;
   notGoingCount: number;
   hasRecord: boolean;
@@ -209,12 +207,6 @@ export function PlanList({
                         <span className="text-red-600">
                           {a.notGoingCount} no
                         </span>
-                        {a.type === "MATCH" && (
-                          <span className="inline-flex items-center gap-1 text-gris">
-                            <Users size={11} />
-                            {a.calledCount}/18 convocados
-                          </span>
-                        )}
                         {a.hasRecord && (
                           <span className="rounded bg-marino/10 px-1.5 text-marino">
                             Registrado

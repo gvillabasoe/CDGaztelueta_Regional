@@ -7,6 +7,7 @@ import {
   pendingPdfActivityIds,
 } from "@/lib/queries";
 import { formatDateShort } from "@/lib/format";
+import { getMatchExcludedPlayers } from "@/lib/matchEligibility";
 import { PlanList } from "./PlanList";
 
 export const dynamic = "force-dynamic";
@@ -24,6 +25,8 @@ export default async function PlanificacionPage() {
   const plans = await weeklyPlans(!isCoach);
   // Sesiones con PDF nuevo sin consultar por ESTE usuario.
   const pendingPdf = await pendingPdfActivityIds();
+  // Jugadores sin ficha federativa: no cuentan en la asistencia de PARTIDOS.
+  const matchExcluded = await getMatchExcludedPlayers();
 
   const lite = plans.map((p) => {
     const end = new Date(p.weekStart);
@@ -33,9 +36,13 @@ export default async function PlanificacionPage() {
       published: p.published,
       weekLabel: `Semana ${formatDateShort(p.weekStart)} – ${formatDateShort(end)}`,
       activities: p.activities.map((a) => {
+        const isMatch = a.type === "MATCH";
         const notGoing = a.attendance.filter(
-          (x) => x.status === "NOT_GOING",
+          (x) =>
+            x.status === "NOT_GOING" &&
+            !(isMatch && x.playerId && matchExcluded.ids.has(x.playerId)),
         ).length;
+        const attendees = isMatch ? total - matchExcluded.activeCount : total;
         return {
           id: a.id,
           type: a.type,
@@ -49,8 +56,7 @@ export default async function PlanificacionPage() {
           callTime: a.callTime,
           kitLocal: a.kitLocal,
           exerciseCount: a._count.exercises,
-          calledCount: a.calledPlayers.length,
-          goingCount: total - notGoing,
+          goingCount: attendees - notGoing,
           notGoingCount: notGoing,
           hasRecord: !!(a.trainingRecord || a.matchRecord),
           pdfPending: pendingPdf.has(a.id),

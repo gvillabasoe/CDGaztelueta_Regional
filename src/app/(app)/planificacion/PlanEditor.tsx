@@ -8,14 +8,11 @@ import {
   Dumbbell,
   Trophy,
   Loader2,
-  Users,
-  ChevronDown,
-  ChevronUp,
 } from "lucide-react";
 import { Switch } from "@/components/Switch";
 import { isoWeekToMonday } from "@/lib/week";
 import { savePlan, updatePlan } from "@/actions/plan";
-import type { PlanActivityInput, PlanInput, PlayerLite } from "@/lib/types";
+import type { PlanActivityInput, PlanInput } from "@/lib/types";
 
 type Draft = {
   key: string;
@@ -29,6 +26,8 @@ type Draft = {
   matchday: string;
   callTime: string;
   kitLocal: boolean;
+  // Solo se conserva para cenas (todos convocados). Los partidos ya no tienen
+  // convocatoria en esta pantalla.
   calledPlayerIds: string[];
   dinnerPlace: string;
   afterPlace: string;
@@ -49,14 +48,13 @@ function toIsoDate(d: Date) {
 export function PlanEditor({
   mode,
   planId,
-  players,
   initialWeek,
   initialPublished,
   initialActivities,
 }: {
   mode: "create" | "edit";
   planId?: string;
-  players: PlayerLite[];
+  players?: unknown; // ya no se usa (sin convocatoria); se admite por compatibilidad
   initialWeek: string;
   initialPublished?: boolean;
   initialActivities?: PlanActivityInput[];
@@ -64,7 +62,6 @@ export function PlanEditor({
   const router = useRouter();
   const [week, setWeek] = React.useState(initialWeek);
   const [published, setPublished] = React.useState(initialPublished ?? false);
-  const [openConv, setOpenConv] = React.useState<string | null>(null);
   const [saving, setSaving] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const [msg, setMsg] = React.useState<string | null>(null);
@@ -125,22 +122,6 @@ export function PlanEditor({
   function remove(key: string) {
     setDrafts((d) => d.filter((x) => x.key !== key));
   }
-  function toggleCalled(key: string, pid: string) {
-    setDrafts((d) =>
-      d.map((x) => {
-        if (x.key !== key) return x;
-        const has = x.calledPlayerIds.includes(pid);
-        if (has)
-          return {
-            ...x,
-            calledPlayerIds: x.calledPlayerIds.filter((i) => i !== pid),
-          };
-        if (x.calledPlayerIds.length >= 18) return x; // tope de 18
-        return { ...x, calledPlayerIds: [...x.calledPlayerIds, pid] };
-      }),
-    );
-  }
-
   async function save() {
     setError(null);
     if (!isoWeekToMonday(week)) {
@@ -154,10 +135,6 @@ export function PlanEditor({
       }
       if (d.type === "DINNER" && !d.dinnerPlace.trim()) {
         setMsg("Indica el lugar de la cena.");
-        return;
-      }
-      if (d.type === "MATCH" && d.calledPlayerIds.length > 18) {
-        setError("La convocatoria no puede superar los 18 jugadores.");
         return;
       }
     }
@@ -180,8 +157,7 @@ export function PlanEditor({
         callTime:
           d.type === "MATCH" || d.type === "DINNER" ? d.callTime || null : null,
         kitLocal: d.type === "MATCH" ? d.kitLocal : null,
-        calledPlayerIds:
-          d.type === "MATCH" || d.type === "DINNER" ? d.calledPlayerIds : [],
+        calledPlayerIds: d.type === "DINNER" ? d.calledPlayerIds : [],
         dinnerPlace: d.type === "DINNER" ? d.dinnerPlace.trim() || null : null,
         afterPlace: d.type === "DINNER" ? d.afterPlace.trim() || null : null,
         notes: d.type === "DINNER" ? d.notes.trim() || null : null,
@@ -214,9 +190,6 @@ export function PlanEditor({
       setSaving(false);
     }
   }
-
-  const label = (p: PlayerLite) =>
-    `${p.number != null ? "#" + p.number + " " : ""}${p.firstName} ${p.lastName}`;
 
   return (
     <div className="space-y-4">
@@ -415,64 +388,6 @@ export function PlanEditor({
                   />
                 </div>
 
-                <div className="col-span-2">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setOpenConv(openConv === d.key ? null : d.key)
-                    }
-                    className="flex w-full items-center justify-between rounded-xl border border-gris/30 px-3 py-2.5 text-sm font-medium"
-                  >
-                    <span className="inline-flex items-center gap-2">
-                      <Users size={16} className="text-marino" />
-                      Convocatoria
-                      <span
-                        className={
-                          "rounded-full px-2 py-0.5 text-xs font-bold " +
-                          (d.calledPlayerIds.length >= 18
-                            ? "bg-amarillo/40 text-negro"
-                            : "bg-marino/10 text-marino")
-                        }
-                      >
-                        {d.calledPlayerIds.length}/18
-                      </span>
-                    </span>
-                    {openConv === d.key ? (
-                      <ChevronUp size={16} />
-                    ) : (
-                      <ChevronDown size={16} />
-                    )}
-                  </button>
-                  {openConv === d.key && (
-                    <div className="mt-2 flex flex-wrap gap-2 rounded-xl bg-beige/60 p-3">
-                      {players.length === 0 && (
-                        <p className="text-xs text-gris">Sin jugadores.</p>
-                      )}
-                      {players.map((p) => {
-                        const on = d.calledPlayerIds.includes(p.id);
-                        const full = d.calledPlayerIds.length >= 18;
-                        return (
-                          <button
-                            key={p.id}
-                            type="button"
-                            disabled={!on && full}
-                            onClick={() => toggleCalled(d.key, p.id)}
-                            className={
-                              "chip border transition " +
-                              (on
-                                ? "border-marino bg-marino text-blanco"
-                                : full
-                                  ? "cursor-not-allowed border-gris/20 bg-blanco text-gris/50"
-                                  : "border-gris/30 bg-blanco text-negro")
-                            }
-                          >
-                            {label(p)}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  )}
-                </div>
               </>
             )}
           </div>

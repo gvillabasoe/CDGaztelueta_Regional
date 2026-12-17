@@ -130,7 +130,7 @@ export function AttendancePanel({
           </span>
           {isCoach && (
             <span className="inline-flex items-center gap-1.5 rounded-lg border border-gris/30 px-2.5 py-1 font-semibold text-negro">
-              {players.length} {isTraining ? "incluidos" : "convocados"}
+              {players.length} {isTraining ? "incluidos" : "jugadores"}
             </span>
           )}
         </div>

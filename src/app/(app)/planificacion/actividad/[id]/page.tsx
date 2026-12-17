@@ -5,7 +5,6 @@ import {
   Clock,
   MapPin,
   CalendarDays,
-  Users,
   Dumbbell,
   Trophy,
   FileText,
@@ -20,6 +19,7 @@ import {
   currentPlayer,
 } from "@/lib/queries";
 import { isTrainingAttendanceClosed } from "@/lib/deadlines";
+import { getMatchExcludedPlayers } from "@/lib/matchEligibility";
 import { formatDateLong, formatDateTimeShort } from "@/lib/format";
 import { AttendancePanel } from "./AttendancePanel";
 import { ExercisesEditor } from "./ExercisesEditor";
@@ -119,7 +119,15 @@ export default async function ActivityPage({
       .filter((a: AttRow) => !!a.staffUserId)
       .map((a: AttRow) => [a.staffUserId as string, a]),
   );
-  const attendancePlayers = roster.map((p) => {
+  // PARTIDOS: los jugadores sin ficha federativa no entran en la asistencia
+  // (ni lista, ni botones, ni contadores). En entrenamientos y cenas siguen
+  // apareciendo con normalidad.
+  const matchExcluded = isMatch
+    ? (await getMatchExcludedPlayers()).ids
+    : new Set<string>();
+  const attendancePlayers = roster
+    .filter((p) => !matchExcluded.has(p.id))
+    .map((p) => {
     const r = attMap.get(p.id);
     return {
       id: `p:${p.id}`,
@@ -177,8 +185,6 @@ export default async function ActivityPage({
 
   const attendanceClosed =
     activity.type === "TRAINING" && isTrainingAttendanceClosed(activity.date);
-  const calledIds = new Set(activity.calledPlayers.map((p) => p.id));
-  const called = roster.filter((p) => calledIds.has(p.id));
   const hasRecord = isMatch ? !!activity.matchRecord : !!activity.trainingRecord;
   const recordHref = isMatch
     ? `/planificacion/actividad/${activity.id}/partido`
@@ -246,32 +252,6 @@ export default async function ActivityPage({
         </div>
       </div>
 
-      {/* Convocatoria (partido) */}
-      {isMatch && (
-        <section className="card p-4">
-          <div className="mb-3 flex items-center gap-2">
-            <Users size={16} className="text-marino" />
-            <h2 className="font-semibold text-negro">
-              Convocatoria{" "}
-              <span className="text-sm font-normal text-gris">
-                ({called.length}/18)
-              </span>
-            </h2>
-          </div>
-          {called.length === 0 ? (
-            <p className="text-sm text-gris">Sin jugadores convocados.</p>
-          ) : (
-            <div className="flex flex-wrap gap-1.5">
-              {called.map((p) => (
-                <span key={p.id} className="chip bg-marino/10 text-marino">
-                  {p.firstName} {p.lastName}
-                </span>
-              ))}
-            </div>
-          )}
-        </section>
-      )}
-
       {degraded && (
         <p className="rounded-lg bg-amarillo/25 px-3 py-2 text-sm text-negro">
           Algunos datos de esta actividad no se han podido cargar. Se muestra la
@@ -329,30 +309,22 @@ export default async function ActivityPage({
         </section>
       )}
 
-      {/* Documento (PDF): disponible en entrenamientos Y partidos */}
-      {!isDinner && (
-      <section className="card p-4">
-        <div className="mb-3 flex items-center gap-2">
-          <FileText size={16} className="text-marino" />
-          <h2 className="font-semibold text-negro">
-            {isMatch ? "Documento del partido (PDF)" : "Documento (PDF)"}
-          </h2>
-        </div>
-        {isMatch && isCoach && (
-          <p className="mb-2 text-xs text-gris">
-            Adjunta la convocatoria, el plan de partido, información del rival,
-            horarios o el punto de encuentro.
-          </p>
-        )}
-        <SectionBoundary name="documento">
-          <PdfManager
-            activityId={activity.id}
-            isCoach={isCoach}
-            fileName={activity.fileName}
-            pdfPending={pdfPendingHere}
-          />
-        </SectionBoundary>
-      </section>
+      {/* Documento (PDF): solo entrenamientos. Los partidos no llevan documento. */}
+      {!isDinner && !isMatch && (
+        <section className="card p-4">
+          <div className="mb-3 flex items-center gap-2">
+            <FileText size={16} className="text-marino" />
+            <h2 className="font-semibold text-negro">Documento (PDF)</h2>
+          </div>
+          <SectionBoundary name="documento">
+            <PdfManager
+              activityId={activity.id}
+              isCoach={isCoach}
+              fileName={activity.fileName}
+              pdfPending={pdfPendingHere}
+            />
+          </SectionBoundary>
+        </section>
       )}
 
       {/* Ejercicios: solo entrenamiento */}

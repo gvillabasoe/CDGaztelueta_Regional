@@ -257,10 +257,16 @@ export async function finesForMonth(year: number, month: number) {
     where: { date: { gte: from, lt: to } },
     include: {
       player: {
-        select: { id: true, firstName: true, lastName: true, number: true },
+        select: {
+          id: true,
+          firstName: true,
+          lastName: true,
+          nickname: true,
+          number: true,
+        },
       },
       staffUser: {
-        select: { id: true, username: true, displayName: true },
+        select: { id: true, username: true, displayName: true, nickname: true },
       },
     },
     orderBy: { date: "asc" },
@@ -696,7 +702,7 @@ export async function canManageFinePayments() {
 
 // ───────────── Avisos de PDF nuevo en entrenamientos (por usuario) ─────────────
 
-// Ids de las actividades (entrenamientos y partidos) con PDF vigente que el usuario de la
+// Ids de las actividades (entrenamientos; los partidos ya no llevan PDF) con PDF vigente que el usuario de la
 // sesión todavía NO ha consultado. Lógica totalmente independiente de MULTAS.
 // Solo se aplica a jugadores y a planificaciones publicadas.
 export async function pendingPdfActivityIds(): Promise<Set<string>> {
@@ -706,7 +712,9 @@ export async function pendingPdfActivityIds(): Promise<Set<string>> {
   try {
     const acts = await prisma.activity.findMany({
       where: {
-        // Entrenamientos Y partidos: un único aviso general.
+        // Un único aviso general. Los partidos quedan fuera: ya no tienen PDF
+        // (un PDF antiguo de un partido no genera punto rojo).
+        type: { not: "MATCH" },
         fileName: { not: null },
         plan: { published: true },
       },

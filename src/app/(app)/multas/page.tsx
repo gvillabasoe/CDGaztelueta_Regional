@@ -42,7 +42,12 @@ export default async function MultasPage({
   // Agrupación por MIEMBRO (jugador o cuerpo técnico) con la misma lógica.
   const map = new Map<
     string,
-    { kind: "player" | "staff"; name: string; fines: typeof fines }
+    {
+      kind: "player" | "staff";
+      name: string;
+      search: string;
+      fines: typeof fines;
+    }
   >();
   for (const f of fines) {
     const key = f.playerId
@@ -57,9 +62,20 @@ export default async function MultasPage({
         : f.staffUser
           ? f.staffUser.displayName?.trim() || f.staffUser.username
           : "Sin destinatario";
+      // Texto del buscador: nombre, apellidos y mote (si existe).
+      const search: (string | null | undefined)[] = f.player
+        ? [f.player.firstName, f.player.lastName, f.player.nickname]
+        : f.staffUser
+          ? [
+              f.staffUser.displayName,
+              f.staffUser.username,
+              f.staffUser.nickname,
+            ]
+          : [name];
       map.set(key, {
         kind: f.playerId ? "player" : "staff",
         name,
+        search: search.filter(Boolean).join(" "),
         fines: [],
       });
     }
@@ -67,7 +83,7 @@ export default async function MultasPage({
   }
 
   const groups = Array.from(map.entries())
-    .map(([key, { kind, name, fines: list }]) => {
+    .map(([key, { kind, name, search, fines: list }]) => {
       const items = list.map((f) => {
         const paid = paidOfFine(f);
         const pending = pendingOfFine(f);
@@ -94,9 +110,26 @@ export default async function MultasPage({
       const pending = items.reduce((s, f) => s + f.pending, 0);
       const status: Status =
         pending <= 0 ? "PAGADO" : paid > 0 ? "PARCIAL" : "PENDIENTE";
-      return { key, kind, name, fines: items, total, paid, pending, status };
+      return {
+        key,
+        kind,
+        name,
+        search,
+        fines: items,
+        total,
+        paid,
+        pending,
+        status,
+      };
     })
-    .sort((a, b) => a.name.localeCompare(b.name, "es"));
+    // Orden: 1) con importe pendiente primero, luego los que lo han pagado todo;
+    // 2) alfabético dentro de cada grupo. La cuantía pendiente NO influye.
+    .sort((a, b) => {
+      const ga = a.pending > 0 ? 0 : 1;
+      const gb = b.pending > 0 ? 0 : 1;
+      if (ga !== gb) return ga - gb;
+      return a.name.localeCompare(b.name, "es", { sensitivity: "base" });
+    });
 
   // Totales del mes: SIEMPRE sobre jugadores + cuerpo técnico.
   const monthTotal = groups.reduce((s, g) => s + g.total, 0);

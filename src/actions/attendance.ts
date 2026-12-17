@@ -3,6 +3,7 @@
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/session";
 import { isTrainingAttendanceClosed } from "@/lib/deadlines";
+import { isMatchExcludedPlayerId } from "@/lib/matchEligibility";
 import { revalidatePath } from "next/cache";
 
 type Status = "GOING" | "NOT_GOING";
@@ -24,6 +25,9 @@ const REASONS: Reason[] = [
   "FAMILIAR",
   "OTRO",
 ];
+
+const MATCH_EXCLUDED_ERROR =
+  "Este jugador no tiene ficha federativa y no participa en la asistencia de partidos.";
 
 async function apply(
   activityId: string,
@@ -111,6 +115,14 @@ export async function setMyAttendance(
     who = { staffUserId: s.userId };
   }
 
+  // Partidos: los jugadores sin ficha federativa no tienen asistencia.
+  if (
+    activity.type === "MATCH" &&
+    "playerId" in who &&
+    (await isMatchExcludedPlayerId(who.playerId))
+  )
+    return { ok: false as const, error: MATCH_EXCLUDED_ERROR };
+
   if (activity.type === "TRAINING" && isTrainingAttendanceClosed(activity.date))
     return {
       ok: false as const,
@@ -150,6 +162,13 @@ export async function setPlayerAttendance(
   const who = memberKey.startsWith("s:")
     ? { staffUserId: memberKey.slice(2) }
     : { playerId: memberKey.startsWith("p:") ? memberKey.slice(2) : memberKey };
+
+  if (
+    activity.type === "MATCH" &&
+    "playerId" in who &&
+    (await isMatchExcludedPlayerId(who.playerId))
+  )
+    return { ok: false as const, error: MATCH_EXCLUDED_ERROR };
 
   return apply(activityId, who, status, reason, explanation, {
     byId: s.userId,

@@ -103,6 +103,19 @@ export async function uploadActivityFile(
     };
 
   try {
+    // Los partidos no llevan documento PDF (solo entrenamientos).
+    const target = await prisma.activity.findUnique({
+      where: { id: activityId },
+      select: { type: true },
+    });
+    if (!target)
+      return { ok: false as const, error: "Actividad no encontrada." };
+    if (target.type === "MATCH")
+      return {
+        ok: false as const,
+        error: "Los partidos no admiten documento PDF.",
+      };
+
     const data = Buffer.from(file.dataBase64, "base64");
     if (!data.length)
       return { ok: false as const, error: "El archivo está vacío. Inténtalo de nuevo." };

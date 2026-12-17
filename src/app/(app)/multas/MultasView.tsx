@@ -11,6 +11,8 @@ import {
   Loader2,
   Wallet,
   Check,
+  Search,
+  X,
 } from "lucide-react";
 import { formatEuro } from "@/lib/format";
 import {
@@ -52,6 +54,7 @@ type Group = {
   key: string;
   kind: "player" | "staff";
   name: string;
+  search: string; // nombre + apellidos + mote, para el buscador
   fines: Fine[];
   total: number;
   paid: number;
@@ -68,6 +71,15 @@ function statusMeta(s: Status) {
   if (s === "PAGADO") return { label: "Pagado", cls: "bg-green-100 text-green-700" };
   if (s === "PARCIAL") return { label: "Pago parcial", cls: "bg-amarillo/30 text-negro" };
   return { label: "Pendiente", cls: "bg-red-100 text-red-700" };
+}
+
+// Minúsculas y sin tildes, para que la búsqueda ignore mayúsculas y acentos.
+function norm(s: string) {
+  return s
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .trim();
 }
 
 function today() {
@@ -108,6 +120,18 @@ export function MultasView({
 }) {
   const router = useRouter();
   const [busy, setBusy] = React.useState<string | null>(null);
+
+  // Buscador (jugadores y entrenadores). Filtra sobre la lista ya ordenada, así
+  // que al borrar el texto vuelve el orden: pendientes, pagados y alfabético.
+  const [query, setQuery] = React.useState("");
+  const visibleGroups = React.useMemo(() => {
+    const tokens = norm(query).split(/\s+/).filter(Boolean);
+    if (tokens.length === 0) return groups;
+    return groups.filter((g) => {
+      const hay = norm(g.search + " " + g.name);
+      return tokens.every((t) => hay.includes(t));
+    });
+  }, [groups, query]);
 
   function goto(y: number, m0: number) {
     router.push(`/multas?y=${y}&m=${m0 + 1}`);
@@ -160,6 +184,36 @@ export function MultasView({
   return (
     <div className="space-y-4">
       <h1 className="font-display text-2xl font-semibold text-negro">Multas</h1>
+
+      {/* Buscador por nombre, apellidos o mote */}
+      <div className="relative">
+        <Search
+          size={16}
+          className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gris"
+          aria-hidden
+        />
+        <input
+          type="text"
+          inputMode="search"
+          enterKeyHint="search"
+          autoComplete="off"
+          className="field pl-9 pr-9"
+          placeholder="Buscar jugador o entrenador..."
+          aria-label="Buscar jugador o entrenador"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+        />
+        {query && (
+          <button
+            type="button"
+            onClick={() => setQuery("")}
+            className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full p-1 text-gris hover:text-negro"
+            aria-label="Borrar búsqueda"
+          >
+            <X size={16} />
+          </button>
+        )}
+      </div>
 
       {/* Resumen personal (misma lógica que el aviso del menú) */}
       <div
@@ -356,40 +410,30 @@ export function MultasView({
         </div>
       )}
 
-      {/* Listado: misma fuente de datos, dos bloques visuales */}
+      {/* Listado único, ya ordenado desde el servidor: primero quienes tienen
+          dinero pendiente, después quienes lo han pagado todo; alfabético en
+          cada grupo. El cuerpo técnico se identifica con su etiqueta. */}
       {groups.length === 0 ? (
         <div className="card p-6 text-center text-sm text-gris">
           No hay multas en {MONTHS[month0]} {year}.
         </div>
+      ) : visibleGroups.length === 0 ? (
+        <div className="card p-6 text-center text-sm text-gris">
+          No hay resultados para «{query.trim()}».
+        </div>
       ) : (
-        <div className="space-y-5">
-          {(
-            [
-              ["player", "Jugadores"],
-              ["staff", "Cuerpo técnico"],
-            ] as const
-          ).map(([kind, title]) => {
-            const list = groups.filter((g) => g.kind === kind);
-            if (list.length === 0) return null;
-            return (
-              <div key={kind}>
-                <h2 className="eyebrow mb-2 px-1">{title}</h2>
-                <div className="space-y-3">
-                  {list.map((g) => (
-                    <MemberCard
-                      key={g.key}
-                      group={g}
-                      isCoach={isCoach}
-                      canPay={canPay}
-                      busy={busy}
-                      setBusy={setBusy}
-                      refresh={() => router.refresh()}
-                    />
-                  ))}
-                </div>
-              </div>
-            );
-          })}
+        <div className="space-y-3">
+          {visibleGroups.map((g) => (
+            <MemberCard
+              key={g.key}
+              group={g}
+              isCoach={isCoach}
+              canPay={canPay}
+              busy={busy}
+              setBusy={setBusy}
+              refresh={() => router.refresh()}
+            />
+          ))}
         </div>
       )}
 
