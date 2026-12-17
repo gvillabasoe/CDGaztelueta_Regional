@@ -6,7 +6,9 @@ import {
   ChevronRight,
   BookOpen,
   Package,
+  Database,
 } from "lucide-react";
+import { getSession } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 
@@ -43,12 +45,23 @@ const items = [
   },
 ];
 
-export default function MasPage() {
+// Solo el entrenador ve la copia de seguridad de la base de datos.
+const backupItem = {
+  href: "/mas/copia-seguridad",
+  label: "Copia de seguridad",
+  desc: "Exportar y cargar la base de datos",
+  icon: Database,
+};
+
+export default async function MasPage() {
+  const session = await getSession();
+  const list =
+    session?.role === "COACH" ? [...items, backupItem] : items;
   return (
     <div className="space-y-4">
       <h1 className="font-display text-2xl font-semibold text-negro">Más</h1>
       <div className="space-y-2">
-        {items.map(({ href, label, desc, icon: Icon }) => (
+        {list.map(({ href, label, desc, icon: Icon }) => (
           <Link
             key={href}
             href={href}
