@@ -65,6 +65,14 @@ export function LeagueList({
   // clasificación oficial de HOME.
   const PUNISHMENT_FROM = 11;
 
+  // PODIO: fondos suaves, mismo tratamiento que la zona de castigo pero en
+  // oro (1.º), plata (2.º) y bronce (3.º). No altera ninguna otra regla.
+  const PODIUM_STYLE = [
+    "border border-[#C9A227]/60 bg-[#F7E7A6]/60 shadow-card", // oro
+    "border border-[#A8ADB5]/70 bg-[#E3E6EA]/70 shadow-card", // plata
+    "border border-[#B87333]/50 bg-[#E9C9A6]/55 shadow-card", // bronce
+  ];
+
   return (
     <div className="space-y-2">
       {/* Regla informativa: no genera multas, deudas ni pagos */}
@@ -88,7 +96,9 @@ export function LeagueList({
             "flex items-center gap-3 rounded-2xl p-3 " +
             (punished
               ? "border border-red-300 bg-red-50 shadow-card"
-              : "card")
+              : i < 3
+                ? PODIUM_STYLE[i]
+                : "card")
           }
         >
           <div className="flex w-9 shrink-0 flex-col items-center justify-center">

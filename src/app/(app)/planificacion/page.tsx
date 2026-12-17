@@ -18,6 +18,26 @@ const weekday = (d: Date) =>
     timeZone: "Europe/Madrid",
   }).format(d);
 
+const DAY_SHORT = ["LUN", "MAR", "MIÉ", "JUE", "VIE", "SÁB", "DOM"];
+
+// Fecha (yyyy-mm-dd) en Europe/Madrid, igual que el resto de fechas de la app.
+const ymdMadrid = (d: Date) =>
+  new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Europe/Madrid",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(d);
+
+// Los 7 días de la semana (lunes a domingo) con su número del mes.
+function weekDays(weekStart: Date) {
+  const [y, m, d] = ymdMadrid(weekStart).split("-").map((x) => parseInt(x, 10));
+  return DAY_SHORT.map((label, i) => {
+    const dt = new Date(Date.UTC(y, m - 1, d + i));
+    return { label, num: dt.getUTCDate(), ymd: dt.toISOString().slice(0, 10) };
+  });
+}
+
 export default async function PlanificacionPage() {
   const session = await getSession();
   const isCoach = session?.role === "COACH";
@@ -35,6 +55,7 @@ export default async function PlanificacionPage() {
       id: p.id,
       published: p.published,
       weekLabel: `Semana ${formatDateShort(p.weekStart)} – ${formatDateShort(end)}`,
+      days: weekDays(p.weekStart),
       activities: p.activities.map((a) => {
         const isMatch = a.type === "MATCH";
         const notGoing = a.attendance.filter(
@@ -48,6 +69,8 @@ export default async function PlanificacionPage() {
           type: a.type,
           dayName: weekday(a.date),
           dateShort: formatDateShort(a.date),
+          ymd: ymdMadrid(a.date),
+          dinnerPlace: a.dinnerPlace,
           startTime: a.startTime,
           endTime: a.endTime,
           place: a.place,

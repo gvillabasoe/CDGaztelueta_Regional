@@ -16,9 +16,13 @@ export type PollItem = {
 export function PendingPolls({
   items,
   canVote,
+  mode = "active",
 }: {
   items: PollItem[];
   canVote: boolean;
+  // "active": votaciones pendientes / abiertas / programadas (donde estaba).
+  // "past": votaciones cerradas anteriores, que van al final de la pestaña.
+  mode?: "active" | "past";
 }) {
   const pending = items.filter((i) => i.pending);
   const openVoted = items.filter((i) => i.state === "OPEN" && i.voted);
@@ -27,10 +31,31 @@ export function PendingPolls({
   );
   const scheduled = items.filter((i) => i.state === "PENDING");
 
+  if (mode === "past") {
+    if (closedNotVoted.length === 0) return null;
+    return (
+      <div>
+        <h2 className="eyebrow mb-2 px-1">Votaciones pasadas</h2>
+        <div className="space-y-2">
+          {closedNotVoted.map((i) => (
+            <div key={i.pollId} className="card p-3">
+              <p className="truncate text-sm font-medium text-negro">
+                {i.label}
+              </p>
+              <p className="mt-1 text-xs text-gris">
+                Votación cerrada — No participaste.
+              </p>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  // Las votaciones cerradas ya no se muestran aquí (van a "Votaciones pasadas").
   if (
     pending.length === 0 &&
     openVoted.length === 0 &&
-    closedNotVoted.length === 0 &&
     scheduled.length === 0
   )
     return null;
@@ -81,15 +106,6 @@ export function PendingPolls({
             <p className="text-xs text-gris">
               La votación todavía no está abierta.
               {i.opensAtLabel ? ` Se abrirá el ${i.opensAtLabel}.` : ""}
-            </p>
-          </div>
-        ))}
-
-        {closedNotVoted.map((i) => (
-          <div key={i.pollId} className="card p-3">
-            <p className="truncate text-sm font-medium text-negro">{i.label}</p>
-            <p className="mt-1 text-xs text-gris">
-              Votación cerrada — No participaste.
             </p>
           </div>
         ))}

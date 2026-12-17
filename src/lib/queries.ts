@@ -54,6 +54,7 @@ export async function weeklyPlans(onlyPublished: boolean) {
           matchday: true,
           callTime: true,
           kitLocal: true,
+          dinnerPlace: true,
           fileName: true,
           _count: { select: { exercises: true } },
           calledPlayers: { select: { id: true } },

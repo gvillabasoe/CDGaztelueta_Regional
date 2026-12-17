@@ -79,34 +79,25 @@ export function ExerciseList({ exercises }: { exercises: ExView[] }) {
                 <span>
                   {i + 1}. {e.task}
                 </span>
-                {e.duration ? (
-                  <span className="text-xs font-normal text-gris">
-                    · {e.duration}
-                  </span>
-                ) : null}
               </p>
 
               {e.scorable && (
-                <p className="mt-1 text-[11px] font-bold uppercase tracking-wide text-dorado">
-                  Ejercicio puntuable para la liga interna
-                </p>
-              )}
-
-              {e.description && (
-                <p className="mt-1 text-sm text-negro/80">{e.description}</p>
-              )}
-              {e.objective && (
-                <p className="mt-1 text-xs text-gris">Objetivo: {e.objective}</p>
-              )}
-              {e.scorable && e.maxPoints != null && (
-                <p className="mt-1 text-xs text-negro">
-                  Máximo: {e.maxPoints} puntos
-                </p>
-              )}
-              {e.scorable && e.scoringInfo && (
-                <p className="mt-1 whitespace-pre-line rounded-lg bg-beige px-2.5 py-1.5 text-xs text-negro">
-                  {e.scoringInfo}
-                </p>
+                <>
+                  <p className="mt-1 text-[11px] font-bold uppercase tracking-wide text-dorado">
+                    Ejercicio puntuable para la liga interna
+                  </p>
+                  {e.maxPoints != null && (
+                    <p className="mt-1 text-sm font-semibold text-negro">
+                      Puntos: {e.maxPoints}
+                    </p>
+                  )}
+                  {/* Reparto de puntos (1.º → 5 puntos, 2.º → 3 puntos…) */}
+                  {e.scoringInfo && (
+                    <p className="mt-1 whitespace-pre-line text-sm text-negro">
+                      {e.scoringInfo}
+                    </p>
+                  )}
+                </>
               )}
               {e.hasFile && (
                 <a

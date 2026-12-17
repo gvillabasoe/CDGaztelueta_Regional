@@ -174,7 +174,10 @@ export function NextMatchCard({
               </span>
             </div>
             <p className="mt-2 font-display text-xl font-semibold text-negro">
-              CD Gaztelueta {data.isHome ? "vs" : "@"} {data.opponent || "—"}
+              {/* Orden real: el equipo local va primero. Siempre "vs". */}
+              {data.isHome
+                ? `CD Gaztelueta vs ${data.opponent || "—"}`
+                : `${data.opponent || "—"} vs CD Gaztelueta`}
             </p>
             <div className="mt-3 space-y-1.5 text-sm text-negro">
               {dateLong && (

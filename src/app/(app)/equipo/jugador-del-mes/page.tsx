@@ -330,7 +330,7 @@ export default async function JugadorDelMesPage({
 
       {pollBlock}
 
-      <PendingPolls items={pollItems} canVote={mine.canVote} />
+      <PendingPolls items={pollItems} canVote={mine.canVote} mode="active" />
 
       {/* Premio del mes: visible para jugadores y entrenadores */}
       <div className="rounded-xl border border-[#C9A227] bg-[#F7E7A6] p-3">
@@ -467,6 +467,9 @@ export default async function JugadorDelMesPage({
           </div>
         )}
       </div>
+
+      {/* VOTACIONES PASADAS: último apartado de la pestaña */}
+      <PendingPolls items={pollItems} canVote={mine.canVote} mode="past" />
     </div>
   );
 }
