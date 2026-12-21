@@ -1,11 +1,20 @@
 "use client";
 
 import * as React from "react";
-import { Check, X, Loader2, MessageSquare, Clock } from "lucide-react";
+import {
+  Check,
+  X,
+  Loader2,
+  MessageSquare,
+  Clock,
+  Plus,
+  Trash2,
+} from "lucide-react";
 import { useRouter } from "next/navigation";
 import { PlayerAvatar } from "@/components/PlayerAvatar";
 import { ABSENCE_REASONS, ABSENCE_LABEL } from "@/lib/labels";
 import { setMyAttendance, setPlayerAttendance } from "@/actions/attendance";
+import { addGuest, removeGuest } from "@/actions/guest";
 
 type Status = "GOING" | "NOT_GOING";
 type AP = {
@@ -19,6 +28,13 @@ type AP = {
   outOfTime: boolean;
   modifiedByName?: string | null;
   modifiedAtLabel?: string | null;
+};
+
+type Guest = {
+  id: string;
+  name: string;
+  nickname: string | null;
+  note: string | null;
 };
 
 const NOTICE =
@@ -37,6 +53,8 @@ export function AttendancePanel({
   players,
   isTraining,
   closed,
+  guests = [],
+  canManageGuests = false,
 }: {
   activityId: string;
   isCoach: boolean;
@@ -44,6 +62,8 @@ export function AttendancePanel({
   players: AP[];
   isTraining: boolean;
   closed: boolean;
+  guests?: Guest[];
+  canManageGuests?: boolean;
 }) {
   const router = useRouter();
 
@@ -123,31 +143,57 @@ export function AttendancePanel({
         <p className="eyebrow mb-2">Asistencia</p>
         <div className="flex flex-wrap items-center gap-2 text-sm">
           <span className="inline-flex items-center gap-1.5 rounded-lg bg-green-100 px-2.5 py-1 font-semibold text-green-700">
-            <Check size={14} /> {goingList.length} asistirán
+            <Check size={14} /> {goingList.length + guests.length} asistirán
           </span>
           <span className="inline-flex items-center gap-1.5 rounded-lg bg-red-100 px-2.5 py-1 font-semibold text-red-700">
             <X size={14} /> {notGoingList.length} no asistirán
           </span>
           {isCoach && (
             <span className="inline-flex items-center gap-1.5 rounded-lg border border-gris/30 px-2.5 py-1 font-semibold text-negro">
-              {players.length} {isTraining ? "incluidos" : "jugadores"}
+              {players.length + guests.length}{" "}
+              {isTraining ? "incluidos" : "jugadores"}
             </span>
           )}
         </div>
       </div>
+
+      {/* Añadir jugador invitado (solo entrenador, solo entrenamientos) */}
+      {canManageGuests && (
+        <AddGuest
+          onAdd={async (input) => {
+            const res = await addGuest(activityId, input);
+            if (!res.ok) return res.error;
+            router.refresh();
+            return null;
+          }}
+        />
+      )}
 
       {/* Bloque 1: ASISTIRÁN */}
       <div className="mb-4">
         <div className="mb-2 flex items-center gap-2 rounded-lg border-l-4 border-green-600 bg-green-50 px-3 py-2">
           <Check size={16} className="text-green-700" />
           <span className="text-sm font-bold text-green-800">
-            ASISTIRÁN — {goingList.length}{" "}
-            {goingList.length === 1 ? "jugador" : "jugadores"}
+            ASISTIRÁN — {goingList.length + guests.length}{" "}
+            {goingList.length + guests.length === 1 ? "jugador" : "jugadores"}
           </span>
         </div>
         <div className="space-y-2">
           {goingList.map((p) => renderRow(p))}
-          {goingList.length === 0 && (
+          {guests.map((g) => (
+            <GuestRow
+              key={g.id}
+              g={g}
+              canManage={canManageGuests}
+              onRemove={async () => {
+                const res = await removeGuest(g.id);
+                if (!res.ok) return res.error;
+                router.refresh();
+                return null;
+              }}
+            />
+          ))}
+          {goingList.length === 0 && guests.length === 0 && (
             <p className="px-1 text-sm text-gris">
               Todavía no hay confirmaciones.
             </p>
@@ -365,6 +411,190 @@ function Row({
             </button>
           </div>
         </div>
+      )}
+    </div>
+  );
+}
+
+// Formulario sencillo para añadir un jugador invitado a ESTE entrenamiento.
+function AddGuest({
+  onAdd,
+}: {
+  onAdd: (input: {
+    name: string;
+    nickname: string | null;
+    note: string | null;
+  }) => Promise<string | null>;
+}) {
+  const [open, setOpen] = React.useState(false);
+  const [name, setName] = React.useState("");
+  const [nickname, setNickname] = React.useState("");
+  const [note, setNote] = React.useState("");
+  const [busy, setBusy] = React.useState(false);
+  const [error, setError] = React.useState<string | null>(null);
+
+  function reset() {
+    setName("");
+    setNickname("");
+    setNote("");
+    setError(null);
+    setOpen(false);
+  }
+
+  async function submit() {
+    if (!name.trim()) {
+      setError("Escribe el nombre del jugador.");
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    const err = await onAdd({
+      name: name.trim(),
+      nickname: nickname.trim() || null,
+      note: note.trim() || null,
+    });
+    setBusy(false);
+    if (err) {
+      setError(err);
+      return;
+    }
+    reset();
+  }
+
+  if (!open)
+    return (
+      <button
+        type="button"
+        className="btn-ghost mb-4 w-full"
+        onClick={() => setOpen(true)}
+      >
+        <Plus size={16} /> AÑADIR JUGADOR
+      </button>
+    );
+
+  return (
+    <div className="mb-4 space-y-2 rounded-xl border border-gris/20 bg-beige/40 p-3">
+      <p className="eyebrow">Jugador invitado</p>
+      <input
+        className="field"
+        placeholder="Nombre del jugador *"
+        value={name}
+        maxLength={80}
+        onChange={(e) => setName(e.target.value)}
+        autoFocus
+      />
+      <input
+        className="field"
+        placeholder="Mote (opcional)"
+        value={nickname}
+        maxLength={40}
+        onChange={(e) => setNickname(e.target.value)}
+      />
+      <input
+        className="field"
+        placeholder="Observación (opcional)"
+        value={note}
+        maxLength={200}
+        onChange={(e) => setNote(e.target.value)}
+      />
+      <p className="text-[11px] text-gris">
+        Solo se añade a la asistencia de este entrenamiento. No se crea como
+        jugador de la plantilla.
+      </p>
+      {error && (
+        <p className="rounded-lg bg-amarillo/25 px-3 py-1.5 text-xs">{error}</p>
+      )}
+      <div className="flex gap-2">
+        <button
+          type="button"
+          className="btn-primary flex-1 py-2 text-xs"
+          onClick={submit}
+          disabled={busy}
+        >
+          {busy && <Loader2 size={13} className="animate-spin" />} AÑADIR A LA
+          ASISTENCIA
+        </button>
+        <button
+          type="button"
+          className="btn-ghost py-2 text-xs"
+          onClick={reset}
+          disabled={busy}
+        >
+          Cancelar
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// Fila de un jugador invitado: mismo estilo que el resto, con etiqueta INVITADO.
+function GuestRow({
+  g,
+  canManage,
+  onRemove,
+}: {
+  g: Guest;
+  canManage: boolean;
+  onRemove: () => Promise<string | null>;
+}) {
+  const [busy, setBusy] = React.useState(false);
+  const [error, setError] = React.useState<string | null>(null);
+  const [first, ...rest] = g.name.split(" ");
+
+  async function remove() {
+    if (!window.confirm(`¿Quitar a ${g.name} de la sesión?`)) return;
+    setBusy(true);
+    setError(null);
+    const err = await onRemove();
+    setBusy(false);
+    if (err) setError(err);
+  }
+
+  return (
+    <div className="card p-3">
+      <div className="flex items-center gap-3">
+        <PlayerAvatar
+          photo={null}
+          firstName={first ?? ""}
+          lastName={rest.join(" ")}
+          size={36}
+        />
+        <div className="min-w-0 flex-1">
+          <p className="flex flex-wrap items-center gap-1.5 text-sm font-medium text-negro">
+            <span className="break-words">{g.name}</span>
+            <span className="rounded bg-marino/10 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-marino">
+              Invitado
+            </span>
+          </p>
+          {g.nickname && (
+            <p className="text-xs text-gris">“{g.nickname}”</p>
+          )}
+          {/* La observación es interna: solo la ve el entrenador. */}
+          {canManage && g.note && (
+            <p className="break-words text-xs text-gris">{g.note}</p>
+          )}
+        </div>
+        {canManage && (
+          <button
+            type="button"
+            onClick={remove}
+            disabled={busy}
+            className="shrink-0 rounded p-1.5 text-red-600 hover:bg-red-50 disabled:opacity-50"
+            aria-label="Quitar de la sesión"
+            title="Quitar de la sesión"
+          >
+            {busy ? (
+              <Loader2 size={16} className="animate-spin" />
+            ) : (
+              <Trash2 size={16} />
+            )}
+          </button>
+        )}
+      </div>
+      {error && (
+        <p className="mt-2 rounded-lg bg-amarillo/25 px-3 py-1.5 text-xs">
+          {error}
+        </p>
       )}
     </div>
   );

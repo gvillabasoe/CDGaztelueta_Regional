@@ -223,6 +223,24 @@ model Activity {
   poll           Poll?
   leagueEntries  LeaguePointEntry[]
   fileViews      ActivityFileView[]
+  guests         ActivityGuest[]
+}
+
+// Jugador invitado de UN entrenamiento concreto (amigo, prueba…). Vive solo
+// dentro de la asistencia de esa sesión: no es Player, no tiene cuenta y no
+// aparece en plantilla, liga, multas ni otras sesiones.
+model ActivityGuest {
+  id          String   @id @default(cuid())
+  activityId  String
+  name        String
+  nickname    String?
+  note        String?
+  addedByName String? // quién lo añadió (interno)
+  createdAt   DateTime @default(now())
+
+  activity Activity @relation(fields: [activityId], references: [id], onDelete: Cascade)
+
+  @@index([activityId])
 }
 
 // Ejercicio de un entrenamiento (8.4.2)

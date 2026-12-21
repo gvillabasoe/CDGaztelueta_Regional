@@ -183,6 +183,27 @@ export default async function ActivityPage({
     }
   }
 
+  // Jugadores invitados: SOLO en entrenamientos. Si la consulta falla (p. ej.
+  // la tabla aún no existe) la asistencia se abre igualmente sin invitados.
+  const isTrainingOnly = activity.type === "TRAINING";
+  let guests: {
+    id: string;
+    name: string;
+    nickname: string | null;
+    note: string | null;
+  }[] = [];
+  if (isTrainingOnly) {
+    try {
+      guests = await prisma.activityGuest.findMany({
+        where: { activityId: activity.id },
+        orderBy: { createdAt: "asc" },
+        select: { id: true, name: true, nickname: true, note: true },
+      });
+    } catch (err) {
+      console.error("guests", activity.id, err);
+    }
+  }
+
   const attendanceClosed =
     activity.type === "TRAINING" && isTrainingAttendanceClosed(activity.date);
   const hasRecord = isMatch ? !!activity.matchRecord : !!activity.trainingRecord;
@@ -403,6 +424,8 @@ export default async function ActivityPage({
             players={attendancePlayers}
             isTraining={!isMatch}
             closed={attendanceClosed}
+            guests={guests}
+            canManageGuests={isCoach && isTrainingOnly}
           />
         </SectionBoundary>
       </section>
