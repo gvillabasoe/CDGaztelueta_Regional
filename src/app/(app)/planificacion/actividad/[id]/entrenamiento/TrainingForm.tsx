@@ -4,6 +4,7 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { Switch } from "@/components/Switch";
+import { FormGroup, FormRow } from "@/components/FormGroup";
 import { FinesAdder } from "../FinesAdder";
 import { ABSENCE_REASONS, ABSENCE_LABEL } from "@/lib/labels";
 import { saveTraining, updateTraining } from "@/actions/training";
@@ -112,19 +113,20 @@ export function TrainingForm({
 
   return (
     <div className="space-y-4">
-      <div className="card p-4">
-        <label className="label">Fecha del entrenamiento</label>
-        <input
-          type="date"
-          className="field"
-          value={date}
-          onChange={(e) => setDate(e.target.value)}
-        />
-      </div>
+      <FormGroup>
+        <FormRow label="Fecha del entrenamiento">
+          <input
+            type="date"
+            className="row-input"
+            value={date}
+            onChange={(e) => setDate(e.target.value)}
+          />
+        </FormRow>
+      </FormGroup>
 
       <div className="space-y-2">
         {rows.map((r) => (
-          <div key={r.playerId} className="card p-3">
+          <div key={r.playerId} className="card p-3.5">
             <div className="flex items-center justify-between gap-2">
               <span className="text-sm font-medium text-negro">{r.name}</span>
               <label className="flex items-center gap-2 text-xs text-gris">
@@ -138,7 +140,7 @@ export function TrainingForm({
             </div>
 
             {!r.attended && (
-              <div className="mt-2 grid grid-cols-2 gap-2 rounded-lg bg-beige/60 p-2">
+              <div className="mt-2 grid grid-cols-2 gap-2 rounded-2xl bg-marino/[0.04] p-3">
                 <label className="col-span-2 flex items-center justify-between text-xs">
                   Ausencia justificada
                   <Switch

@@ -48,6 +48,7 @@ export default async function HomePage() {
 
   return (
     <div className="space-y-5">
+      <h1 className="font-display text-2xl font-semibold text-negro">Home</h1>
       <NextMatchCard isCoach={isCoach} data={nmData} dateLong={dateLong} />
 
       <StandingsSection

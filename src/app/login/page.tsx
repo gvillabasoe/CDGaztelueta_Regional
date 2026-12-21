@@ -10,13 +10,13 @@ export default function LoginPage() {
     <div className="flex min-h-screen flex-col bg-marino px-6 py-10 text-beige">
       <div className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center">
         <div className="flex flex-col items-center text-center">
-          <div className="rounded-2xl bg-blanco p-2 shadow-card">
+          <div className="rounded-[26px] bg-blanco p-2.5 shadow-float">
             <Crest size={84} />
           </div>
-          <h1 className="mt-4 font-display text-3xl font-semibold tracking-wide">
+          <h1 className="mt-5 font-display text-[32px] font-bold leading-tight tracking-[-0.028em]">
             CD Gaztelueta
           </h1>
-          <p className="mt-1 font-display text-base italic text-beige/90">
+          <p className="mt-1 text-[15px] italic text-beige/90">
             Como en casa, en ningún lado
           </p>
           <p className="mt-1 text-xs uppercase tracking-[0.22em] text-dorado">
@@ -28,7 +28,7 @@ export default function LoginPage() {
           <TeamPhoto />
         </div>
 
-        <div className="card mt-6 p-5 text-negro">
+        <div className="card mt-6 p-5 text-negro shadow-float">
           <p className="eyebrow mb-3">Iniciar sesión</p>
           <LoginForm />
         </div>

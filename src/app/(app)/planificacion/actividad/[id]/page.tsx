@@ -10,6 +10,7 @@ import {
   FileText,
   ClipboardList,
   Pencil,
+  PartyPopper,
 } from "lucide-react";
 import { getSession } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
@@ -215,38 +216,67 @@ export default async function ActivityPage({
     <div className="space-y-5">
       <Link
         href="/planificacion"
-        className="inline-flex items-center gap-1 text-sm text-gris hover:text-negro"
+        className="inline-flex items-center gap-0.5 text-[15px] font-medium text-marino transition active:opacity-60"
       >
         <ChevronLeft size={16} /> Planificación
       </Link>
 
       {/* Cabecera */}
-      <div className="card overflow-hidden">
-        <div
-          className={
-            "flex items-center gap-2 px-4 py-2.5 text-beige " +
-            (isMatch ? "bg-dorado text-marino" : "bg-marino")
-          }
-        >
-          {isMatch ? <Trophy size={16} /> : <Dumbbell size={16} />}
-          <span className="text-xs font-bold uppercase tracking-[0.18em]">
-            {isMatch ? "Partido" : "Entrenamiento"}
+      <div className="card p-4">
+        <div className="flex items-center gap-3.5">
+          <span
+            className={
+              "flex h-[46px] w-[46px] shrink-0 items-center justify-center rounded-2xl text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_4px_10px_rgba(0,0,0,0.12)] " +
+              (isMatch
+                ? "bg-gradient-to-br from-[#E2C253] to-dorado"
+                : isDinner
+                  ? "bg-gradient-to-br from-[#8b5cf6] to-[#6D28D9]"
+                  : "bg-gradient-to-br from-[#2c3f6b] to-marino")
+            }
+          >
+            {isMatch ? (
+              <Trophy size={22} strokeWidth={1.9} />
+            ) : isDinner ? (
+              <PartyPopper size={22} strokeWidth={1.9} />
+            ) : (
+              <Dumbbell size={22} strokeWidth={1.9} />
+            )}
           </span>
+          <div className="min-w-0 flex-1">
+            <p
+              className={
+                "text-[11px] font-bold uppercase tracking-[0.09em] " +
+                (isMatch
+                  ? "text-[#9a7b12]"
+                  : isDinner
+                    ? "text-[#5B21B6]"
+                    : "text-marino")
+              }
+            >
+              {isMatch ? "Partido" : isDinner ? "Cena de equipo" : "Entrenamiento"}
+            </p>
+            {isMatch ? (
+              <p className="break-words text-[22px] font-bold leading-tight tracking-[-0.022em] text-negro">
+                {activity.kitLocal
+                  ? `CD Gaztelueta vs ${activity.opponent || "—"}`
+                  : `${activity.opponent || "—"} vs CD Gaztelueta`}
+              </p>
+            ) : (
+              <p className="text-[22px] font-bold capitalize leading-tight tracking-[-0.022em] text-negro">
+                {formatDateLong(activity.date)}
+              </p>
+            )}
+          </div>
         </div>
-        <div className="space-y-2 p-4 text-sm text-negro">
+        <div className="mt-4 space-y-2 text-[14.5px] text-negro">
           {isMatch && (
-            <p className="font-display text-xl font-semibold">
-              {activity.kitLocal
-                ? `CD Gaztelueta vs ${activity.opponent || "—"}`
-                : `${activity.opponent || "—"} vs CD Gaztelueta`}
+            <p className="flex items-center gap-2.5 capitalize">
+              <CalendarDays size={16} className="text-gris" />
+              {formatDateLong(activity.date)}
             </p>
           )}
-          <p className="flex items-center gap-2 capitalize">
-            <CalendarDays size={15} className="text-gris" />
-            {formatDateLong(activity.date)}
-          </p>
-          <p className="flex items-center gap-2">
-            <Clock size={15} className="text-gris" />
+          <p className="flex items-center gap-2.5">
+            <Clock size={16} className="text-gris" />
             {activity.startTime}
             {activity.endTime ? `–${activity.endTime}` : ""}
             {isMatch && activity.callTime
@@ -254,19 +284,19 @@ export default async function ActivityPage({
               : ""}
           </p>
           {activity.place && (
-            <p className="flex items-center gap-2">
-              <MapPin size={15} className="text-gris" />
+            <p className="flex items-center gap-2.5">
+              <MapPin size={16} className="text-gris" />
               {activity.place}
             </p>
           )}
           {isMatch && (
             <div className="flex flex-wrap gap-1.5 pt-1">
               {activity.matchday != null && (
-                <span className="chip bg-marino/10 text-marino">
+                <span className="chip bg-dorado/20 text-[#8a6d0b]">
                   Jornada {activity.matchday}
                 </span>
               )}
-              <span className="chip bg-beige text-negro">
+              <span className="chip bg-marino/[0.07] text-[#4b5060]">
                 Equipación {activity.kitLocal ? "local" : "visitante"}
               </span>
             </div>

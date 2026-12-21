@@ -4,6 +4,8 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 import { CalendarDays, Clock, MapPin, Pencil, Loader2 } from "lucide-react";
 import { Switch } from "@/components/Switch";
+import { Sheet } from "@/components/Sheet";
+import { FormGroup, FormRow } from "@/components/FormGroup";
 import { updateNextMatch } from "@/actions/nextmatch";
 
 type Data = {
@@ -60,96 +62,90 @@ export function NextMatchCard({
     router.refresh();
   }
 
-  if (isCoach && editing) {
-    return (
-      <div className="card p-4">
-        <p className="eyebrow mb-3">Próximo partido</p>
-        <div className="grid grid-cols-2 gap-3">
-          <div>
-            <label className="label">Jornada</label>
+  // Edición en hoja inferior (mismos campos y misma lógica de guardado).
+  const editSheet =
+    isCoach && editing ? (
+      <Sheet open onClose={() => setEditing(false)} title="Editar próximo partido">
+        <FormGroup>
+          <FormRow label="Jornada">
             <input
-              className="field"
+              className="row-input"
               inputMode="numeric"
+              placeholder="Nº"
               value={matchday}
               onChange={(e) => setMatchday(e.target.value)}
             />
-          </div>
-          <div>
-            <label className="label">Hora</label>
+          </FormRow>
+          <FormRow label="Rival">
             <input
-              type="time"
-              className="field"
-              value={time}
-              onChange={(e) => setTime(e.target.value)}
-            />
-          </div>
-          <div className="col-span-2">
-            <label className="label">Fecha</label>
-            <input
-              type="date"
-              className="field"
-              value={date}
-              onChange={(e) => setDate(e.target.value)}
-            />
-          </div>
-          <div className="col-span-2">
-            <label className="label">Rival</label>
-            <input
-              className="field"
+              className="row-input"
+              placeholder="Equipo rival"
               value={opponent}
               onChange={(e) => setOpponent(e.target.value)}
             />
-          </div>
-          <div className="col-span-2">
-            <label className="label">Campo / instalación</label>
+          </FormRow>
+          <FormRow label="Fecha">
             <input
-              className="field"
+              type="date"
+              className="row-input"
+              value={date}
+              onChange={(e) => setDate(e.target.value)}
+            />
+          </FormRow>
+          <FormRow label="Hora">
+            <input
+              type="time"
+              className="row-input"
+              value={time}
+              onChange={(e) => setTime(e.target.value)}
+            />
+          </FormRow>
+          <FormRow label="Campo / instalación">
+            <input
+              className="row-input"
+              placeholder="Campo"
               value={place}
               onChange={(e) => setPlace(e.target.value)}
             />
-          </div>
-          <div className="col-span-2 flex items-center justify-between rounded-xl bg-beige px-3 py-2">
-            <span className="text-sm font-medium">
+          </FormRow>
+          <div className="flex items-center justify-between px-4 py-3">
+            <span className="text-[15px] font-medium">
               {isHome ? "Local" : "Visitante"}
             </span>
             <Switch checked={isHome} onChange={setIsHome} label="Local o visitante" />
           </div>
-        </div>
+        </FormGroup>
         {error && (
-          <p className="mt-3 rounded-lg bg-amarillo/25 px-3 py-2 text-sm">{error}</p>
+          <p className="mt-3 rounded-2xl bg-amarillo/25 px-4 py-2.5 text-sm">
+            {error}
+          </p>
         )}
-        <div className="mt-4 flex gap-2">
-          <button className="btn-primary flex-1" onClick={save} disabled={saving}>
-            {saving && <Loader2 size={16} className="animate-spin" />} Guardar
-          </button>
-          <button
-            className="btn-ghost"
-            onClick={() => setEditing(false)}
-            disabled={saving}
-          >
-            Cancelar
-          </button>
-        </div>
-      </div>
-    );
-  }
+        <button
+          className="btn-primary mt-4 w-full"
+          onClick={save}
+          disabled={saving}
+        >
+          {saving && <Loader2 size={16} className="animate-spin" />} Guardar
+        </button>
+      </Sheet>
+    ) : null;
 
   return (
-    <div className="card overflow-hidden">
-      <div className="flex items-center justify-between bg-marino px-4 py-2.5 text-beige">
-        <p className="text-xs font-bold uppercase tracking-[0.18em] text-dorado">
-          Próximo partido
-        </p>
+    <>
+    {editSheet}
+    <div className="card overflow-hidden p-5">
+      <div className="flex items-center justify-between">
+        <p className="eyebrow">Próximo partido</p>
         {isCoach && (
           <button
             onClick={() => setEditing(true)}
-            className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs text-beige/90 hover:bg-blanco/10"
+            className="inline-flex items-center gap-1.5 rounded-full bg-marino/[0.07] px-3 py-1.5 text-xs font-semibold text-marino transition active:scale-95"
           >
             <Pencil size={13} /> Editar
           </button>
         )}
       </div>
-      <div className="p-4">
+      <div className="mt-3">
         {!hasData ? (
           <p className="text-sm text-gris">
             Todavía no se ha configurado el próximo partido.
@@ -158,7 +154,7 @@ export function NextMatchCard({
           <>
             <div className="flex items-center gap-2">
               {data.matchday != null && (
-                <span className="chip bg-dorado/20 text-marino">
+                <span className="chip bg-dorado/20 text-[#8a6d0b]">
                   Jornada {data.matchday}
                 </span>
               )}
@@ -173,26 +169,26 @@ export function NextMatchCard({
                 {data.isHome ? "Local" : "Visitante"}
               </span>
             </div>
-            <p className="mt-2 font-display text-xl font-semibold text-negro">
+            <p className="mt-3 text-[26px] font-bold leading-[1.1] tracking-[-0.027em] text-negro">
               {/* Orden real: el equipo local va primero. Siempre "vs". */}
               {data.isHome
                 ? `CD Gaztelueta vs ${data.opponent || "—"}`
                 : `${data.opponent || "—"} vs CD Gaztelueta`}
             </p>
-            <div className="mt-3 space-y-1.5 text-sm text-negro">
+            <div className="mt-4 space-y-2 text-[14.5px] text-negro">
               {dateLong && (
-                <p className="flex items-center gap-2 capitalize">
-                  <CalendarDays size={15} className="text-gris" /> {dateLong}
+                <p className="flex items-center gap-2.5 capitalize">
+                  <CalendarDays size={16} className="text-gris" /> {dateLong}
                 </p>
               )}
               {data.time && (
-                <p className="flex items-center gap-2">
-                  <Clock size={15} className="text-gris" /> {data.time}
+                <p className="flex items-center gap-2.5">
+                  <Clock size={16} className="text-gris" /> {data.time}
                 </p>
               )}
               {data.place && (
-                <p className="flex items-center gap-2">
-                  <MapPin size={15} className="text-gris" /> {data.place}
+                <p className="flex items-center gap-2.5">
+                  <MapPin size={16} className="text-gris" /> {data.place}
                 </p>
               )}
             </div>
@@ -200,5 +196,6 @@ export function NextMatchCard({
         )}
       </div>
     </div>
+    </>
   );
 }

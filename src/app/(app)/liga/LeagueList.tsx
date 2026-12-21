@@ -68,15 +68,16 @@ export function LeagueList({
   // PODIO: fondos suaves, mismo tratamiento que la zona de castigo pero en
   // oro (1.º), plata (2.º) y bronce (3.º). No altera ninguna otra regla.
   const PODIUM_STYLE = [
-    "border border-[#C9A227]/60 bg-[#F7E7A6]/60 shadow-card", // oro
-    "border border-[#A8ADB5]/70 bg-[#E3E6EA]/70 shadow-card", // plata
-    "border border-[#B87333]/50 bg-[#E9C9A6]/55 shadow-card", // bronce
+    "border border-dorado/50 bg-gradient-to-br from-[#FBF1C7] to-[#F2DE92] shadow-[0_6px_16px_rgba(201,162,39,0.28)]", // oro
+    "border border-gris/40 bg-gradient-to-br from-[#F3F4F6] to-[#DADDE2] shadow-[0_6px_16px_rgba(124,129,140,0.25)]", // plata
+    "border border-[#B87333]/45 bg-gradient-to-br from-[#F6E3CE] to-[#E3B98F] shadow-[0_6px_16px_rgba(184,115,51,0.25)]", // bronce
   ];
+  const MEDAL = ["bg-dorado", "bg-gris", "bg-[#B87333]"];
 
   return (
     <div className="space-y-2">
       {/* Regla informativa: no genera multas, deudas ni pagos */}
-      <div className="rounded-xl border border-red-200 bg-red-50 p-3">
+      <div className="rounded-2xl border border-red-200 bg-red-50 p-3.5">
         <p className="flex items-center gap-1.5 text-sm font-bold text-red-800">
           <span aria-hidden>⚠</span> ZONA DE CASTIGO
         </p>
@@ -93,23 +94,34 @@ export function LeagueList({
         <div
           key={p.id}
           className={
-            "flex items-center gap-3 rounded-2xl p-3 " +
+            "flex items-center gap-3 rounded-[20px] p-3 " +
             (punished
-              ? "border border-red-300 bg-red-50 shadow-card"
+              ? "border border-red-300/70 bg-red-50"
               : i < 3
                 ? PODIUM_STYLE[i]
                 : "card")
           }
         >
           <div className="flex w-9 shrink-0 flex-col items-center justify-center">
-            <span
-              className={
-                "text-sm font-bold " +
-                (punished ? "text-red-700" : "text-gris")
-              }
-            >
-              {i + 1}
-            </span>
+            {i < 3 && !punished ? (
+              <span
+                className={
+                  "flex h-6 w-6 items-center justify-center rounded-full text-[12px] font-bold text-white " +
+                  MEDAL[i]
+                }
+              >
+                {i + 1}
+              </span>
+            ) : (
+              <span
+                className={
+                  "text-[15px] font-bold tabular-nums " +
+                  (punished ? "text-red-700" : "text-gris")
+                }
+              >
+                {i + 1}
+              </span>
+            )}
             {punished && (
               <span aria-hidden className="text-[13px] leading-none">
                 ⚠
@@ -165,7 +177,7 @@ export function LeagueList({
             <div className="flex items-center gap-1.5">
               {isCoach && (
                 <button
-                  className="flex h-7 w-7 items-center justify-center rounded-full border border-gris/30 text-marino hover:bg-beige disabled:opacity-40"
+                  className="flex h-7 w-7 items-center justify-center rounded-full bg-marino/[0.08] text-marino transition active:scale-90 disabled:opacity-40"
                   onClick={() => adjust(p.id, -1)}
                   disabled={busy === p.id}
                   aria-label="Restar punto"
@@ -175,7 +187,7 @@ export function LeagueList({
               )}
               <span
                 className={
-                  "min-w-[3rem] text-right font-display text-xl font-bold " +
+                  "min-w-[3rem] text-right font-display text-[21px] font-bold tracking-[-0.02em] tabular-nums " +
                   (punished ? "text-red-800" : "text-marino")
                 }
               >
@@ -196,7 +208,7 @@ export function LeagueList({
               {isCoach && (
                 <>
                   <button
-                    className="flex h-7 w-7 items-center justify-center rounded-full border border-gris/30 text-marino hover:bg-beige disabled:opacity-40"
+                    className="flex h-7 w-7 items-center justify-center rounded-full bg-marino/[0.08] text-marino transition active:scale-90 disabled:opacity-40"
                     onClick={() => adjust(p.id, 1)}
                     disabled={busy === p.id}
                     aria-label="Sumar punto"

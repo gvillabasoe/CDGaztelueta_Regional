@@ -37,7 +37,7 @@ export function PublicVotes({ ballots }: { ballots: PublicBallot[] }) {
   return (
     <div className="space-y-2">
       {ballots.map((b) => (
-        <div key={b.id} className="rounded-xl border border-gris/20 p-3">
+        <div key={b.id} className="rounded-2xl bg-marino/[0.04] p-3">
           <div className="mb-2 flex items-center gap-2">
             <Avatar photo={b.voterPhoto} name={b.voterName} size={30} />
             <div className="min-w-0 flex-1">

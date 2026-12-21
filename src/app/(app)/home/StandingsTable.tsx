@@ -134,8 +134,8 @@ export function StandingsTable({
     return null;
   };
   const ZONE_ROW: Record<string, string> = {
-    promo: "bg-green-100",
-    playoff: "bg-amarillo/35",
+    promo: "bg-green-600/10",
+    playoff: "bg-amarillo/25",
   };
   const ZONE_TAG: Record<string, string> = {
     promo: "Ascenso directo",
@@ -163,7 +163,7 @@ export function StandingsTable({
       </div>
       <div className="overflow-x-auto">
         <table className="w-full min-w-[540px]">
-          <thead className="border-b border-gris/15 bg-beige/60">
+          <thead className="border-b border-gris/10">
             <tr>
               <th className={th + " text-left"}>#</th>
               <th className={th + " text-left"}>Equipo</th>
@@ -196,9 +196,9 @@ export function StandingsTable({
                 <tr
                   key={r.id}
                   className={
-                    "border-b border-gris/10 " +
+                    "border-b border-gris/[0.08] last:border-0 " +
                     (zone ? ZONE_ROW[zone] + " " : "") +
-                    (own ? "font-semibold ring-1 ring-inset ring-dorado" : "")
+                    (own ? "bg-dorado/15 font-semibold" : "")
                   }
                 >
                   <td className={td + " text-left font-semibold text-negro"}>

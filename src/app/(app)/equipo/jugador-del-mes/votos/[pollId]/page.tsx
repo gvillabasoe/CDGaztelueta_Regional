@@ -35,7 +35,7 @@ export default async function VotosPartidoPage({
     <div className="space-y-4">
       <Link
         href="/equipo/jugador-del-mes/votos"
-        className="inline-flex items-center gap-1 text-sm text-gris hover:text-negro"
+        className="inline-flex items-center gap-0.5 text-[15px] font-medium text-marino transition active:opacity-60"
       >
         <ChevronLeft size={16} /> Historial de votos
       </Link>

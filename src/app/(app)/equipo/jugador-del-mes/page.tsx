@@ -231,12 +231,10 @@ export default async function JugadorDelMesPage({
 
     pollBlock = (
       <div className="card overflow-hidden">
-        <div className="bg-marino px-4 py-2.5 text-beige">
-          <p className="text-xs font-bold uppercase tracking-[0.18em] text-dorado">
-            Votación del último partido
-          </p>
+        <div className="px-4 pt-4">
+          <p className="eyebrow">Votación del último partido</p>
         </div>
-        <div className="space-y-4 p-4 text-sm">
+        <div className="space-y-4 px-4 pb-4 pt-3 text-sm">
           <p className="text-xs font-bold uppercase tracking-wide text-marino">
             Estado: {POLL_STATE_LABEL[state]}
           </p>
@@ -320,7 +318,7 @@ export default async function JugadorDelMesPage({
       {openNow && <AutoRefresh seconds={15} />}
       <Link
         href="/equipo"
-        className="inline-flex items-center gap-1 text-sm text-gris hover:text-negro"
+        className="inline-flex items-center gap-0.5 text-[15px] font-medium text-marino transition active:opacity-60"
       >
         <ChevronLeft size={16} /> Mi Equipo
       </Link>
@@ -333,7 +331,7 @@ export default async function JugadorDelMesPage({
       <PendingPolls items={pollItems} canVote={mine.canVote} mode="active" />
 
       {/* Premio del mes: visible para jugadores y entrenadores */}
-      <div className="rounded-xl border border-[#C9A227] bg-[#F7E7A6] p-3">
+      <div className="rounded-3xl border border-dorado/50 bg-gradient-to-br from-[#FBF1C7] to-[#F2DE92] p-4 shadow-[0_6px_16px_rgba(201,162,39,0.22)]">
         <p className="flex items-center gap-1.5 text-sm font-bold text-[#4A3B08]">
           <Trophy size={16} /> PREMIO JUGADOR DEL MES
         </p>
@@ -386,52 +384,49 @@ export default async function JugadorDelMesPage({
             </div>
           ) : (
             classification.map((r, i) => {
+              // Podio (solo con puntos): oro, plata y bronce con fondos suaves.
+              const podium = i < 3 && r.points > 0;
               const first = i === 0 && r.points > 0;
+              const PODIUM = [
+                "border border-dorado/50 bg-gradient-to-br from-[#FBF1C7] to-[#F2DE92] shadow-[0_6px_16px_rgba(201,162,39,0.28)]",
+                "border border-gris/40 bg-gradient-to-br from-[#F3F4F6] to-[#DADDE2] shadow-[0_6px_16px_rgba(124,129,140,0.25)]",
+                "border border-[#B87333]/45 bg-gradient-to-br from-[#F6E3CE] to-[#E3B98F] shadow-[0_6px_16px_rgba(184,115,51,0.25)]",
+              ];
+              const MEDAL = ["bg-dorado", "bg-gris", "bg-[#B87333]"];
               return (
                 <div
                   key={r.id}
                   className={
-                    "flex items-center gap-3 rounded-2xl p-3 " +
-                    (first
-                      ? "border border-[#C9A227] bg-[#F7E7A6] shadow-card"
-                      : "card")
+                    "flex items-center gap-3 rounded-[20px] p-3 " +
+                    (podium ? PODIUM[i] : "card")
                   }
                 >
                   <div className="flex w-7 justify-center">
-                    <span
-                      className={
-                        "text-sm font-bold " +
-                        (first ? "text-[#4A3B08]" : "text-gris")
-                      }
-                    >
-                      {i + 1}
-                    </span>
+                    {podium ? (
+                      <span
+                        className={
+                          "flex h-6 w-6 items-center justify-center rounded-full text-[12px] font-bold text-white " +
+                          MEDAL[i]
+                        }
+                      >
+                        {i + 1}
+                      </span>
+                    ) : (
+                      <span className="text-[15px] font-bold tabular-nums text-gris">
+                        {i + 1}
+                      </span>
+                    )}
                   </div>
                   <Avatar photo={r.photo} name={r.name} size={38} />
-                  <span
-                    className={
-                      "flex min-w-0 flex-1 items-center gap-1.5 font-semibold " +
-                      (first ? "text-[#4A3B08]" : "text-negro")
-                    }
-                  >
+                  <span className="flex min-w-0 flex-1 items-center gap-1.5 font-semibold text-negro">
                     <span className="truncate">{r.name}</span>
                     {first && (
                       <Trophy size={15} className="shrink-0 text-[#8A6F16]" />
                     )}
                   </span>
-                  <span
-                    className={
-                      "font-display text-lg font-bold " +
-                      (first ? "text-[#4A3B08]" : "text-marino")
-                    }
-                  >
+                  <span className="font-display text-[21px] font-bold tracking-[-0.02em] tabular-nums text-marino">
                     {r.points}
-                    <span
-                      className={
-                        "ml-1 text-[11px] font-semibold " +
-                        (first ? "text-[#6B5510]" : "text-gris")
-                      }
-                    >
+                    <span className="ml-1 text-[11px] font-semibold text-gris">
                       pts
                     </span>
                   </span>

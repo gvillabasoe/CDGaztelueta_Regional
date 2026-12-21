@@ -38,7 +38,7 @@ export default async function FichaPage({
   const back = (
     <Link
       href="/equipo"
-      className="inline-flex items-center gap-1 text-sm text-gris hover:text-negro"
+      className="inline-flex items-center gap-0.5 text-[15px] font-medium text-marino transition active:opacity-60"
     >
       <ChevronLeft size={16} /> Mi Equipo
     </Link>
@@ -99,19 +99,19 @@ export default async function FichaPage({
     <div className="space-y-4">
       {back}
       <div className="card p-5">
-        <div className="flex items-center gap-4">
+        <div className="flex flex-col items-center gap-3 text-center">
           <Avatar
             photo={p.photo ?? null}
             name={publicName(p.nickname, p.firstName, p.lastName)}
-            size={72}
+            size={88}
           />
           <div>
-            <h1 className="flex items-center gap-2 font-display text-xl font-semibold text-negro">
+            <h1 className="flex items-center justify-center gap-2 font-display text-[26px] font-bold leading-tight tracking-[-0.026em] text-negro">
               {`${p.firstName ?? ""} ${p.lastName ?? ""}`.trim() || "Jugador"}
               {p.isCaptain && <Star size={16} className="text-dorado" />}
             </h1>
             {p.nickname && <p className="text-sm text-gris">“{p.nickname}”</p>}
-            <div className="mt-2 flex flex-wrap gap-1.5">
+            <div className="mt-3 flex flex-wrap justify-center gap-1.5">
               {p.number != null && (
                 <span className="chip bg-marino text-beige">#{p.number}</span>
               )}
@@ -132,7 +132,7 @@ export default async function FichaPage({
         <p className="eyebrow mb-3">Estadísticas</p>
         <div className="grid grid-cols-3 gap-3 sm:grid-cols-5">
           {stats.map(([lbl, val]) => (
-            <div key={lbl} className="rounded-xl bg-beige p-3 text-center">
+            <div key={lbl} className="rounded-2xl bg-beige/70 p-3 text-center">
               <p className="font-display text-2xl font-bold text-marino">
                 {val}
               </p>

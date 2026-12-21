@@ -4,6 +4,7 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 import { Loader2, Save, Trash2, Camera } from "lucide-react";
 import { PlayerAvatar } from "@/components/PlayerAvatar";
+import { FormGroup, FormRow } from "@/components/FormGroup";
 import { updateMyProfile } from "@/actions/profile";
 
 // Redimensiona conservando la PROPORCIÓN. 512 px de lado mayor: suficiente
@@ -104,7 +105,7 @@ export function EditProfileForm({
           <div className="flex flex-col gap-2">
             <button
               onClick={() => fileRef.current?.click()}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-gris/30 px-3 py-2 text-xs font-semibold text-marino"
+              className="inline-flex items-center gap-1.5 rounded-full bg-marino/[0.07] px-3.5 py-2 text-xs font-semibold text-marino transition active:scale-95"
             >
               <Camera size={14} />
               {photo ? "Cambiar fotografía" : "Subir fotografía"}
@@ -112,7 +113,7 @@ export function EditProfileForm({
             {photo && (
               <button
                 onClick={() => setPhoto(null)}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 px-3 py-2 text-xs font-semibold text-red-600"
+                className="inline-flex items-center gap-1.5 rounded-full bg-red-600/10 px-3.5 py-2 text-xs font-semibold text-red-700 transition active:scale-95"
               >
                 <Trash2 size={14} /> Quitar fotografía
               </button>
@@ -131,19 +132,20 @@ export function EditProfileForm({
         />
       </div>
 
-      <div className="card p-5">
-        <label className="label" htmlFor="mote">
-          Mote
-        </label>
-        <input
-          id="mote"
-          className="field"
-          placeholder="Como te llaman en el equipo"
-          value={nickname}
-          onChange={(e) => setNickname(e.target.value)}
-          maxLength={24}
-        />
-        <p className="mt-2 text-xs text-gris">
+      <div>
+        <FormGroup>
+          <FormRow label="Mote">
+            <input
+              id="mote"
+              className="row-input"
+              placeholder="Como te llaman en el equipo"
+              value={nickname}
+              onChange={(e) => setNickname(e.target.value)}
+              maxLength={24}
+            />
+          </FormRow>
+        </FormGroup>
+        <p className="mx-1 mt-2 text-xs text-gris">
           El mote se usa como nombre principal en las clasificaciones y las
           votaciones. Tu nombre y apellidos ({realName}) se conservan en tu
           ficha y no se modifican.

@@ -117,34 +117,54 @@ export function RosterView({
         </Link>
       )}
 
-      <div className="flex gap-2">
-        <div className="relative flex-1">
+      <div className="space-y-2.5">
+        <div className="relative">
           <Search
-            size={16}
-            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gris"
+            size={17}
+            className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-gris"
           />
           <input
-            className="field pl-9"
+            className="field pl-10"
             placeholder="Buscar por nombre, dorsal o posición"
             value={q}
             onChange={(e) => setQ(e.target.value)}
           />
         </div>
-        <select
-          className="field w-auto"
-          value={sort}
-          onChange={(e) => setSort(e.target.value as Sort)}
+        {/* Orden: control segmentado al estilo iOS */}
+        <div
+          className="flex rounded-xl bg-[rgba(118,118,128,0.14)] p-0.5"
+          role="tablist"
           aria-label="Ordenar"
         >
-          <option value="name">Nombre</option>
-          <option value="number">Dorsal</option>
-          <option value="position">Posición</option>
-        </select>
+          {(
+            [
+              ["name", "Nombre"],
+              ["number", "Dorsal"],
+              ["position", "Posición"],
+            ] as [Sort, string][]
+          ).map(([k, lbl]) => (
+            <button
+              key={k}
+              type="button"
+              role="tab"
+              aria-selected={sort === k}
+              onClick={() => setSort(k)}
+              className={
+                "flex-1 rounded-[10px] py-1.5 text-[13px] font-semibold transition " +
+                (sort === k
+                  ? "bg-white text-negro shadow-[0_2px_6px_rgba(0,0,0,0.14)]"
+                  : "text-[#4b5060]")
+              }
+            >
+              {lbl}
+            </button>
+          ))}
+        </div>
       </div>
 
-      <div className="space-y-2">
+      <div className="card divide-y divide-marino/[0.07] overflow-hidden">
         {sorted.length === 0 && (
-          <div className="card p-6 text-center text-sm text-gris">
+          <div className="p-6 text-center text-sm text-gris">
             No hay jugadores que coincidan.
           </div>
         )}
@@ -152,7 +172,7 @@ export function RosterView({
           <Link
             key={p.id}
             href={`/equipo/${p.id}`}
-            className="card flex items-center gap-3 p-3 transition hover:bg-beige/60"
+            className="flex items-center gap-3 px-4 py-3 transition active:bg-marino/5"
           >
             <div className="relative">
               <Avatar

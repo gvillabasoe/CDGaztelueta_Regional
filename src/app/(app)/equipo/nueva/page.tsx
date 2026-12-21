@@ -14,7 +14,7 @@ export default async function NuevaFichaPage() {
     <div className="space-y-4">
       <Link
         href="/equipo"
-        className="inline-flex items-center gap-1 text-sm text-gris hover:text-negro"
+        className="inline-flex items-center gap-0.5 text-[15px] font-medium text-marino transition active:opacity-60"
       >
         <ChevronLeft size={16} /> Mi Equipo
       </Link>

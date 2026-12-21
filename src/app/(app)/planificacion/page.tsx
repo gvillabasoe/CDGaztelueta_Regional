@@ -8,6 +8,7 @@ import {
 } from "@/lib/queries";
 import { formatDateShort } from "@/lib/format";
 import { getMatchExcludedPlayers } from "@/lib/matchEligibility";
+import { prisma } from "@/lib/prisma";
 import { PlanList } from "./PlanList";
 
 export const dynamic = "force-dynamic";
@@ -48,6 +49,24 @@ export default async function PlanificacionPage() {
   // Jugadores sin ficha federativa: no cuentan en la asistencia de PARTIDOS.
   const matchExcluded = await getMatchExcludedPlayers();
 
+  // Jugadores INVITADOS de cada entrenamiento: cuentan como "sí asistirán".
+  // Se leen siempre en directo (la página es dinámica). Si la consulta falla,
+  // la lista se muestra igualmente, sin invitados.
+  const guestCounts = new Map<string, number>();
+  try {
+    const ids = plans.flatMap((p) => p.activities.map((a) => a.id));
+    if (ids.length > 0) {
+      const rows = await prisma.activityGuest.groupBy({
+        by: ["activityId"],
+        where: { activityId: { in: ids } },
+        _count: { _all: true },
+      });
+      for (const r of rows) guestCounts.set(r.activityId, r._count._all);
+    }
+  } catch (err) {
+    console.error("guestCounts", err);
+  }
+
   const lite = plans.map((p) => {
     const end = new Date(p.weekStart);
     end.setDate(end.getDate() + 6);
@@ -79,7 +98,8 @@ export default async function PlanificacionPage() {
           callTime: a.callTime,
           kitLocal: a.kitLocal,
           exerciseCount: a._count.exercises,
-          goingCount: attendees - notGoing,
+          // Asistentes = jugadores habituales con "sí" + invitados de la sesión.
+          goingCount: attendees - notGoing + (guestCounts.get(a.id) ?? 0),
           notGoingCount: notGoing,
           hasRecord: !!(a.trainingRecord || a.matchRecord),
           pdfPending: pendingPdf.has(a.id),
@@ -90,18 +110,23 @@ export default async function PlanificacionPage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <div>
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
           <h1 className="font-display text-2xl font-semibold text-negro">
             Planificación
           </h1>
-          <p className="text-sm text-gris">
+          <p className="mt-1 text-[13px] leading-snug text-gris">
             Entrenamientos, partidos y registros por semana.
           </p>
         </div>
         {isCoach && (
-          <Link href="/planificacion/nueva" className="btn-gold shrink-0">
-            <Plus size={16} /> Crear
+          <Link
+            href="/planificacion/nueva"
+            aria-label="Crear semana"
+            title="Crear semana"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-dorado text-marino shadow-[0_4px_12px_rgba(201,162,39,0.4)] transition active:scale-90"
+          >
+            <Plus size={21} strokeWidth={2.4} />
           </Link>
         )}
       </div>

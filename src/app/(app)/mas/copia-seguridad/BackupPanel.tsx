@@ -208,7 +208,7 @@ export function BackupPanel() {
       {/* Cargar */}
       <section className="card p-4">
         <p className="eyebrow mb-2">Cargar datos desde una copia</p>
-        <div className="mb-3 flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-negro">
+        <div className="mb-3 flex items-start gap-2 rounded-2xl border border-red-200 bg-red-50 p-3.5 text-xs text-negro">
           <AlertTriangle size={16} className="mt-0.5 shrink-0 text-red-700" />
           <p>
             <strong>Esto sustituye TODO el contenido actual</strong> de la app
@@ -270,12 +270,12 @@ export function BackupPanel() {
         </button>
 
         {progress && (
-          <p className="mt-3 rounded-lg bg-beige px-3 py-2 text-xs text-negro">
+          <p className="mt-3 rounded-2xl bg-beige px-4 py-2.5 text-xs text-negro">
             {progress} No cierres esta pantalla.
           </p>
         )}
         {error && (
-          <p className="mt-3 rounded-lg bg-amarillo/25 px-3 py-2 text-sm text-negro">
+          <p className="mt-3 rounded-2xl bg-amarillo/25 px-4 py-2.5 text-sm text-negro">
             {error}
             <span className="mt-1 block text-xs text-gris">
               Si el error ocurrió tras empezar la carga, la base de datos puede
@@ -285,7 +285,7 @@ export function BackupPanel() {
           </p>
         )}
         {done && (
-          <p className="mt-3 flex items-center gap-1.5 rounded-lg bg-green-100 px-3 py-2 text-sm font-medium text-green-700">
+          <p className="mt-3 flex items-center gap-1.5 rounded-2xl bg-green-100 px-4 py-2.5 text-sm font-medium text-green-700">
             <Check size={15} /> Datos cargados correctamente. Redirigiendo al
             inicio de sesión…
           </p>

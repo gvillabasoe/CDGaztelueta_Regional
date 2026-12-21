@@ -82,7 +82,7 @@ export default async function AdminVotacionesPage() {
     <div className="space-y-5">
       <Link
         href="/equipo/jugador-del-mes"
-        className="inline-flex items-center gap-1 text-sm text-gris hover:text-negro"
+        className="inline-flex items-center gap-0.5 text-[15px] font-medium text-marino transition active:opacity-60"
       >
         <ChevronLeft size={16} /> Jugador del Mes
       </Link>

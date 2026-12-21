@@ -113,7 +113,7 @@ export function GestionarPlantilla({ players }: { players: MP[] }) {
         <div className="mt-2 flex flex-wrap gap-1.5">
           {p.status === "PENDING" && (
             <button
-              className="rounded-lg bg-green-600 px-2.5 py-1.5 text-xs font-semibold text-white disabled:opacity-50"
+              className="rounded-full bg-green-600 px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50"
               disabled={busy === p.id}
               onClick={() => run(p.id, () => setPlayerStatus(p.id, "ACTIVE"))}
             >
@@ -123,7 +123,7 @@ export function GestionarPlantilla({ players }: { players: MP[] }) {
           )}
           {p.status === "ACTIVE" && (
             <button
-              className="rounded-lg border border-gris/30 px-2.5 py-1.5 text-xs font-semibold text-negro disabled:opacity-50"
+              className="rounded-full bg-marino/[0.07] px-3 py-1.5 text-xs font-semibold text-marino transition active:scale-95 disabled:opacity-50"
               disabled={busy === p.id}
               onClick={() => run(p.id, () => setPlayerStatus(p.id, "INACTIVE"))}
             >
@@ -132,7 +132,7 @@ export function GestionarPlantilla({ players }: { players: MP[] }) {
           )}
           {p.status === "INACTIVE" && (
             <button
-              className="rounded-lg bg-marino px-2.5 py-1.5 text-xs font-semibold text-blanco disabled:opacity-50"
+              className="rounded-full bg-marino px-3 py-1.5 text-xs font-semibold text-blanco disabled:opacity-50"
               disabled={busy === p.id}
               onClick={() => run(p.id, () => setPlayerStatus(p.id, "ACTIVE"))}
             >
@@ -142,14 +142,14 @@ export function GestionarPlantilla({ players }: { players: MP[] }) {
 
           <Link
             href={`/equipo/${p.id}`}
-            className="rounded-lg border border-gris/30 px-2.5 py-1.5 text-xs font-semibold text-marino"
+            className="rounded-full bg-marino/[0.07] px-3 py-1.5 text-xs font-semibold text-marino transition active:scale-95"
           >
             <Pencil size={13} className="mr-1 inline" />
             Editar
           </Link>
 
           <button
-            className="rounded-lg border border-gris/30 px-2.5 py-1.5 text-xs font-semibold text-marino"
+            className="rounded-full bg-marino/[0.07] px-3 py-1.5 text-xs font-semibold text-marino transition active:scale-95"
             onClick={() => onEmail(p)}
           >
             <Mail size={13} className="mr-1 inline" />
@@ -158,7 +158,7 @@ export function GestionarPlantilla({ players }: { players: MP[] }) {
 
           {p.hasAccount && (
             <button
-              className="rounded-lg border border-gris/30 px-2.5 py-1.5 text-xs font-semibold text-negro disabled:opacity-50"
+              className="rounded-full bg-marino/[0.07] px-3 py-1.5 text-xs font-semibold text-marino transition active:scale-95 disabled:opacity-50"
               disabled={busy === p.id}
               onClick={() => run(p.id, () => unlinkAccount(p.id))}
             >
@@ -168,7 +168,7 @@ export function GestionarPlantilla({ players }: { players: MP[] }) {
           )}
 
           <button
-            className="rounded-lg border border-red-200 px-2.5 py-1.5 text-xs font-semibold text-red-600 disabled:opacity-50"
+            className="rounded-full bg-red-600/10 px-3 py-1.5 text-xs font-semibold text-red-700 transition active:scale-95 disabled:opacity-50"
             disabled={busy === p.id}
             onClick={() => onDelete(p)}
           >
@@ -197,7 +197,7 @@ export function GestionarPlantilla({ players }: { players: MP[] }) {
 
       {pending.length > 0 && (
         <div>
-          <div className="mb-2 rounded-xl bg-amarillo/25 px-3 py-2 text-sm text-negro">
+          <div className="mb-2 rounded-2xl bg-amarillo/25 px-4 py-2.5 text-sm text-negro">
             {pending.length} ficha{pending.length === 1 ? "" : "s"} pendiente
             {pending.length === 1 ? "" : "s"} de revisión (registros de jugadores
             sin ficha previa). Revísalas, complétalas o fusiónalas.

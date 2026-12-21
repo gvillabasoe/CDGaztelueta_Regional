@@ -4,6 +4,7 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 import { Loader2, Upload, ImageOff } from "lucide-react";
 import { updateTeamProfile, setTeamImage } from "@/actions/team";
+import { FormGroup, FormRow } from "@/components/FormGroup";
 
 async function resizeToDataUrl(file: File, max: number): Promise<string> {
   const dataUrl = await new Promise<string>((res, rej) => {
@@ -194,26 +195,28 @@ export function ConfigForm({
         <ImageField kind="photo" label="Fotografía de la plantilla" max={1400} />
       </div>
 
-      <div className="card space-y-3 p-5">
-        <p className="eyebrow">Información general</p>
-        <div>
-          <label className="label">Nombre del equipo</label>
-          <input
-            className="field"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-          />
-        </div>
-        <div>
-          <label className="label">Información</label>
-          <textarea
-            className="field"
-            rows={4}
-            value={info}
-            onChange={(e) => setInfo(e.target.value)}
-          />
-        </div>
-        {msg && <p className="rounded-lg bg-beige px-3 py-2 text-sm">{msg}</p>}
+      <div className="space-y-3">
+        <p className="eyebrow px-1">Información general</p>
+        <FormGroup>
+          <FormRow label="Nombre del equipo">
+            <input
+              className="row-input"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+            />
+          </FormRow>
+          <div className="px-4 py-3">
+            <span className="text-[15px] font-medium text-negro">Información</span>
+            <textarea
+              className="mt-1.5 w-full resize-none border-0 bg-transparent p-0 text-[15px] text-negro placeholder:text-gris/70 focus:outline-none focus:ring-0"
+              rows={4}
+              placeholder="Información adicional del equipo"
+              value={info}
+              onChange={(e) => setInfo(e.target.value)}
+            />
+          </div>
+        </FormGroup>
+        {msg && <p className="rounded-2xl bg-beige px-4 py-2.5 text-sm">{msg}</p>}
         <button className="btn-primary w-full" onClick={save} disabled={busy}>
           {busy && <Loader2 size={16} className="animate-spin" />} Guardar
           información

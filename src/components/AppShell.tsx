@@ -18,7 +18,7 @@ export function AppShell({
   return (
     <>
       <AppHeader roleLabel={roleLabel} />
-      <main className="flex-1 overflow-y-auto px-4 pb-8 pt-4">{children}</main>
+      <main className="flex-1 overflow-y-auto px-4 pb-6 pt-3">{children}</main>
       <BottomNav
           fineDebt={fineDebt}
           planPending={planPending}

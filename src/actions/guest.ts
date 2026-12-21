@@ -51,6 +51,8 @@ export async function addGuest(
       },
     });
     revalidatePath(`/planificacion/actividad/${activityId}`);
+    // La tarjeta de la vista semanal debe recalcular el contador.
+    revalidatePath("/planificacion");
     return { ok: true as const };
   } catch (err) {
     console.error("addGuest", activityId, err);
@@ -71,6 +73,7 @@ export async function removeGuest(guestId: string) {
     if (!g) return { ok: true as const }; // ya no existe
     await prisma.activityGuest.delete({ where: { id: guestId } });
     revalidatePath(`/planificacion/actividad/${g.activityId}`);
+    revalidatePath("/planificacion");
     return { ok: true as const };
   } catch (err) {
     console.error("removeGuest", guestId, err);

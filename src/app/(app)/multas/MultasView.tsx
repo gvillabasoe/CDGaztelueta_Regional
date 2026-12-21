@@ -2,6 +2,8 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
+import { Sheet } from "@/components/Sheet";
+import { FormGroup, FormRow } from "@/components/FormGroup";
 import {
   ChevronLeft,
   ChevronRight,
@@ -298,15 +300,14 @@ export function MultasView({
         (jugadores y cuerpo técnico).
       </p>
 
-      {isCoach && !adding && (
+      {isCoach && (
         <button className="btn-gold w-full" onClick={() => setAdding(true)}>
           <Plus size={16} /> Añadir multa
         </button>
       )}
 
-      {isCoach && adding && (
-        <div className="card p-4">
-          <p className="eyebrow mb-3">Nueva multa</p>
+      <Sheet open={isCoach && adding} onClose={() => setAdding(false)} title="Nueva multa">
+        <div>
           <label className="label">Jugadores</label>
           <div className="mb-3 flex flex-wrap gap-1.5">
             {players.map((p) => {
@@ -361,54 +362,48 @@ export function MultasView({
               </div>
             </>
           )}
-          <div className="grid grid-cols-2 gap-2">
-            <div>
-              <label className="label">Importe (€)</label>
+          <FormGroup>
+            <FormRow label="Importe (€)">
               <input
-                className="field"
+                className="row-input"
                 inputMode="decimal"
+                placeholder="0,00"
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
               />
-            </div>
-            <div>
-              <label className="label">Fecha</label>
+            </FormRow>
+            <FormRow label="Fecha">
               <input
                 type="date"
-                className="field"
+                className="row-input"
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
               />
-            </div>
-            <div className="col-span-2">
-              <label className="label">Motivo</label>
+            </FormRow>
+            <FormRow label="Motivo">
               <input
-                className="field"
+                className="row-input"
+                placeholder="Motivo"
                 value={concept}
                 onChange={(e) => setConcept(e.target.value)}
               />
-            </div>
-          </div>
+            </FormRow>
+          </FormGroup>
           {addErr && (
             <p className="mt-3 rounded-lg bg-amarillo/25 px-3 py-2 text-sm">
               {addErr}
             </p>
           )}
-          <div className="mt-4 flex gap-2">
-            <button
-              className="btn-primary flex-1"
-              onClick={submitAdd}
-              disabled={busy === "add"}
-            >
-              {busy === "add" && <Loader2 size={16} className="animate-spin" />}{" "}
-              Guardar
-            </button>
-            <button className="btn-ghost" onClick={() => setAdding(false)}>
-              Cancelar
-            </button>
-          </div>
+          <button
+            className="btn-primary mt-4 w-full"
+            onClick={submitAdd}
+            disabled={busy === "add"}
+          >
+            {busy === "add" && <Loader2 size={16} className="animate-spin" />}{" "}
+            Guardar
+          </button>
         </div>
-      )}
+      </Sheet>
 
       {/* Listado único, ya ordenado desde el servidor: primero quienes tienen
           dinero pendiente, después quienes lo han pagado todo; alfabético en

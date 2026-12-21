@@ -10,6 +10,7 @@ import {
   Loader2,
 } from "lucide-react";
 import { Switch } from "@/components/Switch";
+import { FormGroup, FormRow } from "@/components/FormGroup";
 import { isoWeekToMonday } from "@/lib/week";
 import { savePlan, updatePlan } from "@/actions/plan";
 import type { PlanActivityInput, PlanInput } from "@/lib/types";
@@ -193,21 +194,22 @@ export function PlanEditor({
 
   return (
     <div className="space-y-4">
-      <div className="card p-4">
-        <label className="label">Semana</label>
-        <input
-          type="week"
-          className="field"
-          value={week}
-          onChange={(e) => setWeek(e.target.value)}
-        />
-        <div className="mt-3 flex items-center justify-between rounded-xl bg-beige px-3 py-2.5">
-          <span className="text-sm font-medium">
+      <FormGroup>
+        <FormRow label="Semana">
+          <input
+            type="week"
+            className="row-input"
+            value={week}
+            onChange={(e) => setWeek(e.target.value)}
+          />
+        </FormRow>
+        <div className="flex items-center justify-between gap-3 px-4 py-3">
+          <span className="text-[15px] font-medium">
             Publicar (visible para los jugadores)
           </span>
           <Switch checked={published} onChange={setPublished} label="Publicar" />
         </div>
-      </div>
+      </FormGroup>
 
       {drafts.map((d) => (
         <div key={d.key} className="card p-4">
@@ -244,94 +246,90 @@ export function PlanEditor({
             </button>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
-            <div className="col-span-2">
-              <label className="label">Fecha</label>
+          {d.type === "DINNER" && (
+            <p className="chip mb-3 bg-[#6D28D9]/15 text-[11px] font-bold text-[#5B21B6]">
+              <span aria-hidden>🎉</span> JORNADA NOCTURNA
+            </p>
+          )}
+          <FormGroup className="shadow-none ring-marino/10">
+            <FormRow label="Fecha">
               <input
                 type="date"
-                className="field"
+                className="row-input"
                 value={d.date}
                 onChange={(e) => patch(d.key, { date: e.target.value })}
               />
-            </div>
-            <div>
-              <label className="label">
-                {d.type === "MATCH"
+            </FormRow>
+            <FormRow
+              label={
+                d.type === "MATCH"
                   ? "Hora del partido"
                   : d.type === "DINNER"
                     ? "Hora de convocatoria"
-                    : "Hora inicio"}
-              </label>
+                    : "Hora inicio"
+              }
+            >
               <input
                 type="time"
-                className="field"
+                className="row-input"
                 value={d.startTime}
                 onChange={(e) => patch(d.key, { startTime: e.target.value })}
               />
-            </div>
+            </FormRow>
             {d.type === "TRAINING" ? (
-              <div>
-                <label className="label">Hora fin (opcional)</label>
+              <FormRow label="Hora fin (opcional)">
                 <input
                   type="time"
-                  className="field"
+                  className="row-input"
                   value={d.endTime}
                   onChange={(e) => patch(d.key, { endTime: e.target.value })}
                 />
-              </div>
+              </FormRow>
             ) : (
-              <div>
-                <label className="label">Hora convocatoria</label>
+              <FormRow label="Hora convocatoria">
                 <input
                   type="time"
-                  className="field"
+                  className="row-input"
                   value={d.callTime}
                   onChange={(e) => patch(d.key, { callTime: e.target.value })}
                 />
-              </div>
+              </FormRow>
             )}
             {d.type === "DINNER" ? (
               <>
-                <div className="col-span-2">
-                  <p className="chip bg-[#6D28D9]/15 text-[11px] font-bold text-[#5B21B6]">
-                    <span aria-hidden>🎉</span> JORNADA NOCTURNA
-                  </p>
-                </div>
-                <div className="col-span-2">
-                  <label className="label">Lugar de la cena *</label>
+                <FormRow label="Lugar de la cena *">
                   <input
-                    className="field"
+                    className="row-input"
                     placeholder="Restaurante, sidrería…"
                     value={d.dinnerPlace}
                     onChange={(e) =>
                       patch(d.key, { dinnerPlace: e.target.value })
                     }
                   />
-                </div>
-                <div className="col-span-2">
-                  <label className="label">
-                    Después de la cena (opcional)
-                  </label>
+                </FormRow>
+                <FormRow label="Después de la cena">
                   <input
-                    className="field"
-                    placeholder="Local, discoteca, zona…"
+                    className="row-input"
+                    placeholder="Local, zona… (opcional)"
                     value={d.afterPlace}
                     onChange={(e) =>
                       patch(d.key, { afterPlace: e.target.value })
                     }
                   />
-                </div>
-                <div className="col-span-2">
-                  <label className="label">Observaciones (opcional)</label>
+                </FormRow>
+                <div className="px-4 py-3">
+                  <span className="text-[15px] font-medium text-negro">
+                    Observaciones (opcional)
+                  </span>
                   <textarea
-                    className="field"
+                    className="mt-1.5 w-full resize-none border-0 bg-transparent p-0 text-[15px] text-negro placeholder:text-gris/70 focus:outline-none focus:ring-0"
                     rows={2}
                     value={d.notes}
                     onChange={(e) => patch(d.key, { notes: e.target.value })}
                   />
                 </div>
-                <div className="col-span-2 flex items-center justify-between rounded-xl bg-beige px-3 py-2.5">
-                  <span className="pr-2 text-sm font-medium text-negro">
+                <div className="flex items-center justify-between gap-3 px-4 py-3">
+                  <span className="text-[15px] font-medium text-negro">
                     Permitir votación para Jugador del Mes
                   </span>
                   <Switch
@@ -340,45 +338,37 @@ export function PlanEditor({
                     label="Permitir votación"
                   />
                 </div>
-                <p className="col-span-2 text-xs text-gris">
-                  Activarlo no abre ninguna votación: después habrá que crearla
-                  y programarla desde Jugador del Mes.
-                </p>
               </>
             ) : (
-            <div className="col-span-2">
-              <label className="label">
-                {d.type === "MATCH" ? "Campo / instalación" : "Campo / lugar"}
-              </label>
-              <input
-                className="field"
-                value={d.place}
-                onChange={(e) => patch(d.key, { place: e.target.value })}
-              />
-            </div>
+              <FormRow
+                label={d.type === "MATCH" ? "Campo / instalación" : "Campo / lugar"}
+              >
+                <input
+                  className="row-input"
+                  value={d.place}
+                  onChange={(e) => patch(d.key, { place: e.target.value })}
+                />
+              </FormRow>
             )}
-
             {d.type === "MATCH" && (
               <>
-                <div>
-                  <label className="label">Rival</label>
+                <FormRow label="Rival">
                   <input
-                    className="field"
+                    className="row-input"
                     value={d.opponent}
                     onChange={(e) => patch(d.key, { opponent: e.target.value })}
                   />
-                </div>
-                <div>
-                  <label className="label">Jornada</label>
+                </FormRow>
+                <FormRow label="Jornada">
                   <input
-                    className="field"
+                    className="row-input"
                     inputMode="numeric"
                     value={d.matchday}
                     onChange={(e) => patch(d.key, { matchday: e.target.value })}
                   />
-                </div>
-                <div className="col-span-2 flex items-center justify-between rounded-xl bg-beige px-3 py-2.5">
-                  <span className="text-sm font-medium">
+                </FormRow>
+                <div className="flex items-center justify-between gap-3 px-4 py-3">
+                  <span className="text-[15px] font-medium">
                     Equipación: {d.kitLocal ? "Local" : "Visitante"}
                   </span>
                   <Switch
@@ -387,10 +377,15 @@ export function PlanEditor({
                     label="Equipación"
                   />
                 </div>
-
               </>
             )}
-          </div>
+          </FormGroup>
+          {d.type === "DINNER" && (
+            <p className="mx-1 mt-2 text-xs text-gris">
+              Activarlo no abre ninguna votación: después habrá que crearla y
+              programarla desde Jugador del Mes.
+            </p>
+          )}
         </div>
       ))}
 

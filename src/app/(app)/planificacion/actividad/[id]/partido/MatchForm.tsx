@@ -235,7 +235,7 @@ export function MatchForm({
           <div>
             <label className="label">Goles CD Gaztelueta</label>
             <input
-              className="field text-center"
+              className="field py-4 text-center text-[34px] font-bold leading-none tracking-[-0.03em] tabular-nums"
               inputMode="numeric"
               value={teamGoals}
               onChange={(e) => setTeamGoals(e.target.value)}
@@ -244,7 +244,7 @@ export function MatchForm({
           <div>
             <label className="label">Goles rival</label>
             <input
-              className="field text-center"
+              className="field py-4 text-center text-[34px] font-bold leading-none tracking-[-0.03em] tabular-nums"
               inputMode="numeric"
               value={oppGoals}
               onChange={(e) => setOppGoals(e.target.value)}

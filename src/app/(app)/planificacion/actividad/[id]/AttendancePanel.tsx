@@ -15,6 +15,8 @@ import { PlayerAvatar } from "@/components/PlayerAvatar";
 import { ABSENCE_REASONS, ABSENCE_LABEL } from "@/lib/labels";
 import { setMyAttendance, setPlayerAttendance } from "@/actions/attendance";
 import { addGuest, removeGuest } from "@/actions/guest";
+import { Sheet } from "@/components/Sheet";
+import { FormGroup, FormRow } from "@/components/FormGroup";
 
 type Status = "GOING" | "NOT_GOING";
 type AP = {
@@ -66,6 +68,14 @@ export function AttendancePanel({
   canManageGuests?: boolean;
 }) {
   const router = useRouter();
+
+  // Aviso "Deshacer" tras quitar a un invitado (en lugar de pedir confirmación).
+  const [undo, setUndo] = React.useState<Guest | null>(null);
+  React.useEffect(() => {
+    if (!undo) return;
+    const id = window.setTimeout(() => setUndo(null), 6000);
+    return () => window.clearTimeout(id);
+  }, [undo]);
 
   // Solo PRESENTACIÓN: se agrupa sin alterar ningún estado y conservando el
   // orden interno que ya trae la plantilla dentro de cada grupo.
@@ -139,22 +149,26 @@ export function AttendancePanel({
       )}
 
       {/* Resumen superior: se calcula desde los MISMOS registros de asistencia */}
-      <div className="mb-3 rounded-xl border border-gris/15 bg-beige/40 p-3">
-        <p className="eyebrow mb-2">Asistencia</p>
-        <div className="flex flex-wrap items-center gap-2 text-sm">
-          <span className="inline-flex items-center gap-1.5 rounded-lg bg-green-100 px-2.5 py-1 font-semibold text-green-700">
-            <Check size={14} /> {goingList.length + guests.length} asistirán
-          </span>
-          <span className="inline-flex items-center gap-1.5 rounded-lg bg-red-100 px-2.5 py-1 font-semibold text-red-700">
+      <div className="card mb-3 flex items-center gap-3.5 p-3.5">
+        <SummaryRing
+          going={goingList.length + guests.length}
+          total={goingList.length + guests.length + notGoingList.length}
+        />
+        <div className="min-w-0 flex-1">
+          <p className="eyebrow mb-1">Asistencia</p>
+          <p className="flex items-center gap-1.5 text-[15px] font-semibold text-green-700">
+            <Check size={15} /> {goingList.length + guests.length} asistirán
+          </p>
+          <p className="mt-0.5 flex items-center gap-1.5 text-[13.5px] font-medium text-red-600">
             <X size={14} /> {notGoingList.length} no asistirán
-          </span>
-          {isCoach && (
-            <span className="inline-flex items-center gap-1.5 rounded-lg border border-gris/30 px-2.5 py-1 font-semibold text-negro">
-              {players.length + guests.length}{" "}
-              {isTraining ? "incluidos" : "jugadores"}
-            </span>
-          )}
+          </p>
         </div>
+        {isCoach && (
+          <span className="shrink-0 rounded-full bg-marino/[0.07] px-3 py-1.5 text-xs font-semibold text-marino">
+            {players.length + guests.length}{" "}
+            {isTraining ? "incluidos" : "jugadores"}
+          </span>
+        )}
       </div>
 
       {/* Añadir jugador invitado (solo entrenador, solo entrenamientos) */}
@@ -188,6 +202,7 @@ export function AttendancePanel({
               onRemove={async () => {
                 const res = await removeGuest(g.id);
                 if (!res.ok) return res.error;
+                setUndo(g);
                 router.refresh();
                 return null;
               }}
@@ -220,6 +235,31 @@ export function AttendancePanel({
 
       {players.length === 0 && (
         <p className="mt-3 text-sm text-gris">Sin jugadores en la plantilla.</p>
+      )}
+
+      {undo && (
+        <div
+          role="status"
+          className="fixed bottom-28 left-1/2 z-40 flex w-[calc(100%-2rem)] max-w-[420px] -translate-x-1/2 items-center justify-between gap-3 rounded-2xl bg-marino/95 px-4 py-3 text-[14px] text-white shadow-float backdrop-blur"
+        >
+          <span className="min-w-0 truncate">{undo.name} quitado</span>
+          <button
+            type="button"
+            className="shrink-0 font-semibold text-[#E2C253] active:opacity-60"
+            onClick={async () => {
+              const g = undo;
+              setUndo(null);
+              const res = await addGuest(activityId, {
+                name: g.name,
+                nickname: g.nickname,
+                note: g.note,
+              });
+              if (res.ok) router.refresh();
+            }}
+          >
+            Deshacer
+          </button>
+        </div>
       )}
     </div>
   );
@@ -416,7 +456,8 @@ function Row({
   );
 }
 
-// Formulario sencillo para añadir un jugador invitado a ESTE entrenamiento.
+// Formulario sencillo para añadir un jugador invitado a ESTE entrenamiento,
+// en una hoja inferior con campos agrupados.
 function AddGuest({
   onAdd,
 }: {
@@ -461,8 +502,8 @@ function AddGuest({
     reset();
   }
 
-  if (!open)
-    return (
+  return (
+    <>
       <button
         type="button"
         className="btn-ghost mb-4 w-full"
@@ -470,60 +511,57 @@ function AddGuest({
       >
         <Plus size={16} /> AÑADIR JUGADOR
       </button>
-    );
-
-  return (
-    <div className="mb-4 space-y-2 rounded-xl border border-gris/20 bg-beige/40 p-3">
-      <p className="eyebrow">Jugador invitado</p>
-      <input
-        className="field"
-        placeholder="Nombre del jugador *"
-        value={name}
-        maxLength={80}
-        onChange={(e) => setName(e.target.value)}
-        autoFocus
-      />
-      <input
-        className="field"
-        placeholder="Mote (opcional)"
-        value={nickname}
-        maxLength={40}
-        onChange={(e) => setNickname(e.target.value)}
-      />
-      <input
-        className="field"
-        placeholder="Observación (opcional)"
-        value={note}
-        maxLength={200}
-        onChange={(e) => setNote(e.target.value)}
-      />
-      <p className="text-[11px] text-gris">
-        Solo se añade a la asistencia de este entrenamiento. No se crea como
-        jugador de la plantilla.
-      </p>
-      {error && (
-        <p className="rounded-lg bg-amarillo/25 px-3 py-1.5 text-xs">{error}</p>
-      )}
-      <div className="flex gap-2">
+      <Sheet open={open} onClose={reset} title="Jugador invitado">
+        <FormGroup>
+          <FormRow label="Nombre">
+            <input
+              className="row-input"
+              placeholder="Nombre del jugador"
+              value={name}
+              maxLength={80}
+              onChange={(e) => setName(e.target.value)}
+              autoFocus
+            />
+          </FormRow>
+          <FormRow label="Mote">
+            <input
+              className="row-input"
+              placeholder="Opcional"
+              value={nickname}
+              maxLength={40}
+              onChange={(e) => setNickname(e.target.value)}
+            />
+          </FormRow>
+          <FormRow label="Observación">
+            <input
+              className="row-input"
+              placeholder="Opcional"
+              value={note}
+              maxLength={200}
+              onChange={(e) => setNote(e.target.value)}
+            />
+          </FormRow>
+        </FormGroup>
+        <p className="mx-1 mt-2 text-xs text-gris">
+          Solo se añade a la asistencia de este entrenamiento. No se crea como
+          jugador de la plantilla.
+        </p>
+        {error && (
+          <p className="mt-3 rounded-2xl bg-amarillo/25 px-4 py-2.5 text-sm">
+            {error}
+          </p>
+        )}
         <button
           type="button"
-          className="btn-primary flex-1 py-2 text-xs"
+          className="btn-primary mt-4 w-full"
           onClick={submit}
           disabled={busy}
         >
-          {busy && <Loader2 size={13} className="animate-spin" />} AÑADIR A LA
+          {busy && <Loader2 size={15} className="animate-spin" />} AÑADIR A LA
           ASISTENCIA
         </button>
-        <button
-          type="button"
-          className="btn-ghost py-2 text-xs"
-          onClick={reset}
-          disabled={busy}
-        >
-          Cancelar
-        </button>
-      </div>
-    </div>
+      </Sheet>
+    </>
   );
 }
 
@@ -542,7 +580,6 @@ function GuestRow({
   const [first, ...rest] = g.name.split(" ");
 
   async function remove() {
-    if (!window.confirm(`¿Quitar a ${g.name} de la sesión?`)) return;
     setBusy(true);
     setError(null);
     const err = await onRemove();
@@ -597,5 +634,31 @@ function GuestRow({
         </p>
       )}
     </div>
+  );
+}
+
+// Anillo de asistencia: proporción de asistentes sobre el total.
+function SummaryRing({ going, total }: { going: number; total: number }) {
+  const r = 19;
+  const c = 2 * Math.PI * r;
+  const frac = total > 0 ? Math.min(going / total, 1) : 0;
+  return (
+    <svg width="52" height="52" viewBox="0 0 46 46" className="shrink-0" aria-hidden>
+      <circle cx="23" cy="23" r={r} fill="none" stroke="#e5e7eb" strokeWidth="5" />
+      <circle
+        cx="23"
+        cy="23"
+        r={r}
+        fill="none"
+        stroke="#16a34a"
+        strokeWidth="5"
+        strokeLinecap="round"
+        strokeDasharray={`${c * frac} ${c}`}
+        transform="rotate(-90 23 23)"
+      />
+      <text x="23" y="28" textAnchor="middle" fontSize="14" fontWeight="700" fill="#1A1A1A">
+        {going}
+      </text>
+    </svg>
   );
 }

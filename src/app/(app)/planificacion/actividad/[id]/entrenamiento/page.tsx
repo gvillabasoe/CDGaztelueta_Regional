@@ -41,7 +41,7 @@ export default async function TrainingRecordPage({
     <div className="space-y-4">
       <Link
         href={`/planificacion/actividad/${activity.id}`}
-        className="inline-flex items-center gap-1 text-sm text-gris hover:text-negro"
+        className="inline-flex items-center gap-0.5 text-[15px] font-medium text-marino transition active:opacity-60"
       >
         <ChevronLeft size={16} /> Actividad
       </Link>

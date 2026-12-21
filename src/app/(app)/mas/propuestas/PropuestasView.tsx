@@ -15,6 +15,8 @@ import {
   deleteProposal,
 } from "@/actions/proposal";
 import type { ProposalStatus } from "@/lib/types";
+import { Sheet } from "@/components/Sheet";
+import { FormGroup, FormRow } from "@/components/FormGroup";
 
 type P = {
   id: string;
@@ -64,50 +66,51 @@ export function PropuestasView({
         <h1 className="font-display text-2xl font-semibold text-negro">
           Propuestas
         </h1>
-        {isPlayer && !creating && (
+        {isPlayer && (
           <button className="btn-gold" onClick={() => setCreating(true)}>
             <Plus size={16} /> Nueva
           </button>
         )}
       </div>
 
-      {isPlayer && creating && (
-        <div className="card p-4">
-          <p className="eyebrow mb-3">Nueva propuesta</p>
-          <div className="space-y-3">
-            <div>
-              <label className="label">Título</label>
-              <input
-                className="field"
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-              />
-            </div>
-            <div>
-              <label className="label">Mensaje</label>
-              <textarea
-                className="field"
-                rows={3}
-                value={message}
-                onChange={(e) => setMessage(e.target.value)}
-              />
-            </div>
+      <Sheet
+        open={isPlayer && creating}
+        onClose={() => setCreating(false)}
+        title="Nueva propuesta"
+      >
+        <FormGroup>
+          <FormRow label="Título">
+            <input
+              className="row-input"
+              placeholder="Título de la propuesta"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+            />
+          </FormRow>
+          <div className="px-4 py-3">
+            <span className="text-[15px] font-medium text-negro">Mensaje</span>
+            <textarea
+              className="mt-1.5 w-full resize-none border-0 bg-transparent p-0 text-[15px] text-negro placeholder:text-gris/70 focus:outline-none focus:ring-0"
+              rows={4}
+              placeholder="Cuéntanos tu idea"
+              value={message}
+              onChange={(e) => setMessage(e.target.value)}
+            />
           </div>
-          {err && (
-            <p className="mt-3 rounded-lg bg-amarillo/25 px-3 py-2 text-sm">
-              {err}
-            </p>
-          )}
-          <div className="mt-4 flex gap-2">
-            <button className="btn-primary flex-1" onClick={submit} disabled={busy}>
-              {busy && <Loader2 size={16} className="animate-spin" />} Publicar
-            </button>
-            <button className="btn-ghost" onClick={() => setCreating(false)}>
-              Cancelar
-            </button>
-          </div>
-        </div>
-      )}
+        </FormGroup>
+        {err && (
+          <p className="mt-3 rounded-2xl bg-amarillo/25 px-4 py-2.5 text-sm">
+            {err}
+          </p>
+        )}
+        <button
+          className="btn-primary mt-4 w-full"
+          onClick={submit}
+          disabled={busy}
+        >
+          {busy && <Loader2 size={16} className="animate-spin" />} Publicar
+        </button>
+      </Sheet>
 
       {proposals.length === 0 ? (
         <div className="card p-6 text-center text-sm text-gris">

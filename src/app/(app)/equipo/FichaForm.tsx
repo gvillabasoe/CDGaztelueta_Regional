@@ -4,6 +4,7 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 import { Loader2, Star } from "lucide-react";
 import { Switch } from "@/components/Switch";
+import { FormGroup, FormRow } from "@/components/FormGroup";
 import { PhotoPicker } from "@/components/PhotoPicker";
 import { POSITIONS } from "./positions";
 import { createPlayer, updatePlayer } from "@/actions/player";
@@ -181,130 +182,128 @@ export function FichaForm({
 
   return (
     <div className="space-y-5">
-      <div className="card p-5">
-        <div className="mb-4 flex justify-center">
-          <PhotoPicker value={photo} onChange={setPhoto} size={104} />
-        </div>
+      <div className="flex justify-center">
+        <PhotoPicker value={photo} onChange={setPhoto} size={104} />
+      </div>
 
-        <div className="grid grid-cols-2 gap-3">
-          <div className="col-span-2">
-            <label className="label">Nombre *</label>
-            <input
-              className="field"
-              value={firstName}
-              onChange={(e) => setFirstName(e.target.value)}
-            />
-          </div>
-          <div className="col-span-2">
-            <label className="label">Apellidos *</label>
-            <input
-              className="field"
-              value={lastName}
-              onChange={(e) => setLastName(e.target.value)}
-            />
-          </div>
-          <div className="col-span-2">
-            <label className="label">Mote</label>
-            <input
-              className="field"
-              value={nickname}
-              onChange={(e) => setNickname(e.target.value)}
-            />
-          </div>
-          <div>
-            <label className="label">Dorsal</label>
-            <input
-              className="field"
-              inputMode="numeric"
-              value={number}
-              onChange={(e) => setNumber(e.target.value)}
-            />
-          </div>
-          <div>
-            <label className="label">Edad</label>
-            <input
-              className="field"
-              inputMode="numeric"
-              value={age}
-              onChange={(e) => setAge(e.target.value)}
-            />
-          </div>
-          <div className="col-span-2">
-            <label className="label">Correo electrónico</label>
-            <input
-              className="field"
-              type="email"
-              autoCapitalize="none"
-              placeholder="Para vincular su cuenta (opcional)"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-            />
-          </div>
-          <div className="col-span-2">
-            <label className="label">Teléfono (opcional)</label>
-            <input
-              className="field"
-              inputMode="tel"
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-            />
-          </div>
-        </div>
+      <FormGroup>
+        <FormRow label="Nombre *">
+          <input
+            className="row-input"
+            placeholder="Nombre"
+            value={firstName}
+            onChange={(e) => setFirstName(e.target.value)}
+          />
+        </FormRow>
+        <FormRow label="Apellidos *">
+          <input
+            className="row-input"
+            placeholder="Apellidos"
+            value={lastName}
+            onChange={(e) => setLastName(e.target.value)}
+          />
+        </FormRow>
+        <FormRow label="Mote">
+          <input
+            className="row-input"
+            placeholder="Opcional"
+            value={nickname}
+            onChange={(e) => setNickname(e.target.value)}
+          />
+        </FormRow>
+        <FormRow label="Dorsal">
+          <input
+            className="row-input"
+            inputMode="numeric"
+            placeholder="Nº"
+            value={number}
+            onChange={(e) => setNumber(e.target.value)}
+          />
+        </FormRow>
+        <FormRow label="Edad">
+          <input
+            className="row-input"
+            inputMode="numeric"
+            placeholder="Años"
+            value={age}
+            onChange={(e) => setAge(e.target.value)}
+          />
+        </FormRow>
+        <FormRow label="Correo">
+          <input
+            className="row-input"
+            type="email"
+            autoCapitalize="none"
+            placeholder="Para vincular su cuenta (opcional)"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+          />
+        </FormRow>
+        <FormRow label="Teléfono">
+          <input
+            className="row-input"
+            inputMode="tel"
+            placeholder="Opcional"
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+          />
+        </FormRow>
+      </FormGroup>
 
-        <div className="mt-3 flex items-center justify-between rounded-xl bg-beige px-3 py-2.5">
-          <span className="flex items-center gap-2 text-sm font-medium">
+      <FormGroup>
+        <div className="flex items-center justify-between px-4 py-3">
+          <span className="flex items-center gap-2 text-[15px] font-medium">
             <Star size={16} className="text-dorado" /> Capitán
           </span>
           <Switch checked={isCaptain} onChange={setIsCaptain} label="Capitán" />
         </div>
-
-        <div className="mt-3 flex items-center justify-between rounded-xl bg-beige px-3 py-2.5">
-          <span className="text-sm font-medium">Múltiples posiciones</span>
+        <div className="flex items-center justify-between px-4 py-3">
+          <span className="text-[15px] font-medium">Múltiples posiciones</span>
           <Switch
             checked={multi}
             onChange={toggleMulti}
             label="Múltiples posiciones"
           />
         </div>
+      </FormGroup>
 
-        <div className="mt-3">
-          <label className="label">Posición{multi ? "es" : ""}</label>
-          {!multi ? (
-            <select
-              className="field"
-              value={positions[0] ?? ""}
-              onChange={(e) => setSingle(e.target.value)}
-            >
-              <option value="">Sin especificar</option>
-              {POSITIONS.map((p) => (
-                <option key={p} value={p}>
+      <div className="card p-4">
+        <label className="label">Posición{multi ? "es" : ""}</label>
+        {!multi ? (
+          <select
+            className="field"
+            value={positions[0] ?? ""}
+            onChange={(e) => setSingle(e.target.value)}
+          >
+            <option value="">Sin especificar</option>
+            {POSITIONS.map((p) => (
+              <option key={p} value={p}>
+                {p}
+              </option>
+            ))}
+          </select>
+        ) : (
+          <div className="flex flex-wrap gap-2">
+            {POSITIONS.map((p) => {
+              const on = positions.includes(p);
+              return (
+                <button
+                  key={p}
+                  type="button"
+                  onClick={() => togglePos(p)}
+                  className={
+                    "chip border transition active:scale-95 " +
+                    (on
+                      ? "border-marino bg-marino text-blanco"
+                      : "border-gris/30 bg-blanco text-negro")
+                  }
+                >
                   {p}
-                </option>
-              ))}
-            </select>
-          ) : (
-            <div className="flex flex-wrap gap-2">
-              {POSITIONS.map((p) => {
-                const on = positions.includes(p);
-                return (
-                  <button
-                    key={p}
-                    type="button"
-                    onClick={() => togglePos(p)}
-                    className={
-                      "chip border " +
-                      (on
-                        ? "border-marino bg-marino text-blanco"
-                        : "border-gris/30 bg-blanco text-negro")
-                    }
-                  >
-                    {p}
-                  </button>
-                );
-              })}
-            </div>
-          )}
-        </div>
+                </button>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       {mode === "create" && (
@@ -315,23 +314,25 @@ export function FichaForm({
             mismo con su correo, o puedes crearle una cuenta ahora.
           </p>
           <div className="space-y-3">
-            <div>
-              <label className="label">Usuario</label>
-              <input
-                className="field"
-                autoCapitalize="none"
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-              />
-            </div>
-            <div>
-              <label className="label">Contraseña inicial</label>
-              <input
-                className="field"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-              />
-            </div>
+            <FormGroup>
+              <FormRow label="Usuario">
+                <input
+                  className="row-input"
+                  autoCapitalize="none"
+                  placeholder="usuario"
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
+                />
+              </FormRow>
+              <FormRow label="Contraseña">
+                <input
+                  className="row-input"
+                  placeholder="Contraseña inicial"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                />
+              </FormRow>
+            </FormGroup>
             <p className="text-xs text-gris">
               El jugador podrá iniciar sesión con estas credenciales. La
               contraseña no se mostrará después.
@@ -358,19 +359,18 @@ export function FichaForm({
       {mode === "edit" && (
         <div className="card p-5">
           <p className="eyebrow mb-3">Estadísticas (manuales)</p>
-          <div className="grid grid-cols-2 gap-3">
+          <FormGroup>
             {statFields.map(([lbl, val, set]) => (
-              <div key={lbl}>
-                <label className="label">{lbl}</label>
+              <FormRow key={lbl} label={lbl}>
                 <input
-                  className="field"
+                  className="row-input"
                   inputMode="numeric"
                   value={val}
                   onChange={(e) => set(e.target.value)}
                 />
-              </div>
+              </FormRow>
             ))}
-          </div>
+          </FormGroup>
         </div>
       )}
 
