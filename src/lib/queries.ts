@@ -57,6 +57,11 @@ export async function weeklyPlans(onlyPublished: boolean) {
           dinnerPlace: true,
           fileName: true,
           _count: { select: { exercises: true } },
+          // Solo el nombre de cada ejercicio, para la vista previa de la tarjeta.
+          exercises: {
+            select: { task: true },
+            orderBy: { orderIndex: "asc" as const },
+          },
           calledPlayers: { select: { id: true } },
           attendance: true,
           trainingRecord: { select: { id: true } },

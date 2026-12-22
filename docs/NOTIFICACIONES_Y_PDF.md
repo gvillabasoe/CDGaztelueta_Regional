@@ -60,6 +60,7 @@ Notas:
 |---|---|---|
 | Primera publicación de una semana | Jugadores activos con cuenta | Planificación → esa semana |
 | Día 1 del mes (09:00) | Quien tenga deuda real del mes anterior (jugadores y entrenadores) | Multas |
+| PDF de un entrenamiento (subida nueva) | Jugadores activos con cuenta | La sesión (detalle del entrenamiento) |
 | 09:00 de un día con actividad | Plantilla activa + entrenadores (cenas: los incluidos) | La actividad, o el día si hay varias |
 
 ## 6. Limitaciones conocidas

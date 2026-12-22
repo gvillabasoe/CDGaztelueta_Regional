@@ -7,6 +7,7 @@ import { getMatchExcludedPlayers } from "@/lib/matchEligibility";
 import {
   madridParts,
   madridYmd,
+  weekdayEs,
   addDaysYmd,
   shortDmy,
   monthName,
@@ -268,4 +269,48 @@ export async function backfillFirstPublished() {
     data: { firstPublishedAt: new Date() },
   });
   return r.count;
+}
+
+// ── D) PDF de un entrenamiento adjuntado por el entrenador ───────────────────
+
+// El identificador incluye la VERSIÓN del documento: cada subida incrementa
+// fileVersion, así que un PDF nuevo avisa una vez y repetir el guardado sin
+// tocar el documento nunca vuelve a avisar.
+export async function notifyTrainingPdf(activityId: string, fileVersion: number) {
+  if (!pushConfigured()) return;
+  const a = await prisma.activity.findUnique({
+    where: { id: activityId },
+    select: {
+      id: true,
+      type: true,
+      date: true,
+      fileName: true,
+      plan: { select: { published: true } },
+    },
+  });
+  // Solo entrenamientos con documento y en una semana ya visible para los
+  // jugadores (si no está publicada, el aviso de publicación ya cubrirá el PDF).
+  if (!a || a.type !== "TRAINING" || !a.fileName || !a.plan.published) return;
+
+  const ymd = madridYmd(a.date);
+  const isToday = ymd === madridParts().ymd;
+  const payload: PushPayload = isToday
+    ? {
+        title: "El entrenador ha subido el entrenamiento de hoy",
+        body: "Ya puedes consultar la sesión y ver qué ejercicios se van a realizar.",
+        url: `/planificacion/actividad/${a.id}`,
+        tag: `pdf-${a.id}`,
+      }
+    : {
+        title: "Nuevo PDF de entrenamiento disponible",
+        body: `Consulta en la app el contenido del entrenamiento del ${weekdayEs(ymd)}.`,
+        url: `/planificacion/actividad/${a.id}`,
+        tag: `pdf-${a.id}`,
+      };
+
+  // Jugadores activos con cuenta (los inactivos y las fichas sin cuenta quedan fuera).
+  const users = await activePlayerUsers();
+  await inBatches(users, 10, (u) =>
+    notifyOnce(`pdf:${a.id}:v${fileVersion}:${u.userId}`, "PDF", u.userId, payload),
+  );
 }

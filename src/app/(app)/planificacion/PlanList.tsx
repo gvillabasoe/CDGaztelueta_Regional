@@ -33,6 +33,7 @@ export type ActivityLite = {
   callTime: string | null;
   kitLocal: boolean | null;
   exerciseCount: number;
+  exerciseNames: string[]; // solo nombres, para la vista previa
   goingCount: number;
   notGoingCount: number;
   hasRecord: boolean;
@@ -618,6 +619,30 @@ function ActivityCard({
             </span>
           )}
         </div>
+        {/* Vista previa de los ejercicios (solo nombres) */}
+        {!isMatch && !isDinner && (
+          <div className="mt-3">
+            {a.exerciseNames.length > 0 ? (
+              <ul className="space-y-1 text-[13px] leading-snug text-[#4b5060]">
+                {a.exerciseNames.slice(0, 3).map((n, i) => (
+                  <li key={i} className="flex items-start gap-2">
+                    <span className="mt-[7px] h-1 w-1 shrink-0 rounded-full bg-marino/40" />
+                    <span className="line-clamp-1 break-words">{n}</span>
+                  </li>
+                ))}
+                {a.exerciseNames.length > 3 && (
+                  <li className="pl-3 text-[12px] font-medium text-gris">
+                    +{a.exerciseNames.length - 3} más
+                  </li>
+                )}
+              </ul>
+            ) : (
+              <p className="text-[12.5px] text-gris">
+                Sin ejercicios añadidos todavía
+              </p>
+            )}
+          </div>
+        )}
         {published && (
           <div className="mt-3 flex items-center gap-3 rounded-2xl bg-marino/[0.04] py-2 pl-2 pr-3">
             <Ring going={a.goingCount} total={total} />

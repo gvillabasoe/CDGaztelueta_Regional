@@ -110,6 +110,7 @@ export default async function PlanificacionPage({
           callTime: a.callTime,
           kitLocal: a.kitLocal,
           exerciseCount: a._count.exercises,
+          exerciseNames: a.exercises.map((e) => e.task),
           // Asistentes = jugadores habituales con "sí" + invitados de la sesión.
           goingCount: attendees - notGoing + (guestCounts.get(a.id) ?? 0),
           notGoingCount: notGoing,

@@ -86,3 +86,10 @@ export function euro(n: number): string {
     : r.toFixed(2).replace(".", ",");
   return `${txt} €`;
 }
+
+// "martes 22" a partir de yyyy-mm-dd (aritmética de calendario, sin zonas).
+export function weekdayEs(ymd: string): string {
+  const [y, m, d] = ymd.split("-").map((x) => parseInt(x, 10));
+  const names = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
+  return `${names[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]} ${d}`;
+}

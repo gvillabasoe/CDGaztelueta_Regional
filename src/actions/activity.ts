@@ -1,6 +1,7 @@
 "use server";
 
 import { prisma } from "@/lib/prisma";
+import { notifyTrainingPdf } from "@/lib/notify";
 import { registerActivityFileView } from "@/lib/pdfviews";
 import { getSession } from "@/lib/session";
 import { revalidatePath } from "next/cache";
@@ -123,7 +124,7 @@ export async function uploadActivityFile(
     // La versión sube +1 en la misma operación de guardado: si esto falla, el
     // documento anterior y sus lecturas se conservan intactos y no se genera
     // ningún aviso falso.
-    await prisma.activity.update({
+    const saved = await prisma.activity.update({
       where: { id: activityId },
       data: {
         fileData: data,
@@ -131,10 +132,19 @@ export async function uploadActivityFile(
         fileMime: "application/pdf",
         fileVersion: { increment: 1 },
       },
+      select: { fileVersion: true },
     });
 
     revalidatePath(`/planificacion/actividad/${activityId}`);
     revalidatePath("/planificacion");
+
+    // Aviso push SOLO porque hay un documento nuevo (la subida ya está
+    // guardada). Un fallo del aviso nunca invalida la subida.
+    try {
+      await notifyTrainingPdf(activityId, saved.fileVersion);
+    } catch (err) {
+      console.error("aviso de PDF", activityId, err);
+    }
     return { ok: true as const };
   } catch (err) {
     console.error("uploadActivityFile", activityId, err);
