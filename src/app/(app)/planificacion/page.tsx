@@ -39,9 +39,21 @@ function weekDays(weekStart: Date) {
   });
 }
 
-export default async function PlanificacionPage() {
+export default async function PlanificacionPage({
+  searchParams,
+}: {
+  searchParams?: { semana?: string; dia?: string };
+}) {
   const session = await getSession();
   const isCoach = session?.role === "COACH";
+  // Enlaces desde las notificaciones: semana concreta o día concreto.
+  const focusDay = /^\d{4}-\d{2}-\d{2}$/.test(searchParams?.dia ?? "")
+    ? searchParams!.dia
+    : undefined;
+  const focusPlanId =
+    typeof searchParams?.semana === "string" && searchParams.semana.length < 40
+      ? searchParams.semana
+      : undefined;
   const total = await playerCount();
   const plans = await weeklyPlans(!isCoach);
   // Sesiones con PDF nuevo sin consultar por ESTE usuario.
@@ -130,7 +142,12 @@ export default async function PlanificacionPage() {
           </Link>
         )}
       </div>
-      <PlanList isCoach={isCoach} plans={lite} />
+      <PlanList
+        isCoach={isCoach}
+        plans={lite}
+        focusPlanId={focusPlanId}
+        focusDay={focusDay}
+      />
     </div>
   );
 }

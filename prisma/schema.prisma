@@ -85,6 +85,7 @@ model User {
   attendance    Attendance[]       @relation("StaffAttendance")
   photo         String? // foto de perfil propia (data URL) — cuerpo técnico
   nickname      String? // mote propio — cuerpo técnico
+  pushSubscriptions PushSubscription[]
 }
 
 // ── Ficha del jugador (7) ─────────────────────────────────────────
@@ -179,6 +180,9 @@ model WeeklyPlan {
   id        String     @id @default(cuid())
   weekStart DateTime   @unique
   published Boolean    @default(false)
+  // Momento de la PRIMERA publicación (idempotencia del aviso push: solo se
+  // avisa una vez, aunque la semana se oculte y se vuelva a publicar).
+  firstPublishedAt DateTime?
   createdAt DateTime   @default(now())
   updatedAt DateTime   @updatedAt
   activities Activity[]
@@ -224,6 +228,7 @@ model Activity {
   leagueEntries  LeaguePointEntry[]
   fileViews      ActivityFileView[]
   guests         ActivityGuest[]
+  scouting       RivalScouting?
 }
 
 // Jugador invitado de UN entrenamiento concreto (amigo, prueba…). Vive solo
@@ -572,4 +577,58 @@ model LeaguePeriodResult {
   player Player       @relation(fields: [playerId], references: [id], onDelete: Cascade)
 
   @@unique([periodId, playerId])
+}
+
+// ── Scouting del rival (solo partidos) ────────────────────────────
+// Información previa sobre el rival: la escribe el entrenador y la leen los
+// jugadores. Va ligada de forma estable al Activity de tipo MATCH.
+model RivalScouting {
+  id          String   @id @default(cuid())
+  activityId  String   @unique
+  general     String? // características generales del rival
+  keyPlayers  String? // jugadores a tener en cuenta
+  keys        String? // claves del partido
+  updatedByName String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  activity Activity @relation(fields: [activityId], references: [id], onDelete: Cascade)
+}
+
+// ── Notificaciones push (Web Push) ────────────────────────────────
+// Un usuario puede tener varios dispositivos. El endpoint es único: si el mismo
+// dispositivo inicia sesión con otro usuario, la suscripción pasa a ese usuario.
+model PushSubscription {
+  id        String   @id @default(cuid())
+  userId    String
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  userAgent String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+// Registro de cada aviso por evento y destinatario. La clave única impide
+// duplicados (reintentos, ejecuciones simultáneas). "SENT" significa que el
+// servicio push aceptó el envío, no que el móvil lo haya mostrado.
+model NotificationLog {
+  id        String   @id @default(cuid())
+  key       String   @unique // p. ej. "daily:<userId>:2026-12-22"
+  kind      String // PLAN | FINES | DAILY | TEST
+  userId    String?
+  status    String   @default("SENDING") // SENDING | SENT | NO_DEVICE | FAILED
+  devices   Int      @default(0)
+  accepted  Int      @default(0)
+  failed    Int      @default(0)
+  attempts  Int      @default(1)
+  detail    String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([kind, createdAt])
 }

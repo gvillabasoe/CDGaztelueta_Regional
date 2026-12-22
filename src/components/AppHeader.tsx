@@ -3,11 +3,14 @@
 import { useRouter } from "next/navigation";
 import { LogOut } from "lucide-react";
 import { Crest } from "@/components/Crest";
+import { detachDeviceFromUser } from "@/lib/pushClient";
 
 export function AppHeader({ roleLabel }: { roleLabel: string }) {
   const router = useRouter();
 
   async function logout() {
+    // Este dispositivo deja de recibir los avisos del usuario que sale.
+    await detachDeviceFromUser();
     await fetch("/api/auth/logout", { method: "POST" });
     router.replace("/login");
     router.refresh();

@@ -21,6 +21,7 @@ import {
 } from "@/lib/queries";
 import { isTrainingAttendanceClosed } from "@/lib/deadlines";
 import { getMatchExcludedPlayers } from "@/lib/matchEligibility";
+import { ScoutingCard } from "./ScoutingCard";
 import { formatDateLong, formatDateTimeShort } from "@/lib/format";
 import { AttendancePanel } from "./AttendancePanel";
 import { ExercisesEditor } from "./ExercisesEditor";
@@ -184,6 +185,27 @@ export default async function ActivityPage({
     }
   }
 
+  // Scouting del rival: SOLO en partidos. Si la consulta falla (p. ej. la tabla
+  // aún no existe) el partido se abre igualmente, sin scouting.
+  let scouting: { general: string; keyPlayers: string; keys: string } | null =
+    null;
+  if (activity.type === "MATCH") {
+    try {
+      const row = await prisma.rivalScouting.findUnique({
+        where: { activityId: activity.id },
+        select: { general: true, keyPlayers: true, keys: true },
+      });
+      if (row)
+        scouting = {
+          general: row.general ?? "",
+          keyPlayers: row.keyPlayers ?? "",
+          keys: row.keys ?? "",
+        };
+    } catch (err) {
+      console.error("scouting", activity.id, err);
+    }
+  }
+
   // Jugadores invitados: SOLO en entrenamientos. Si la consulta falla (p. ej.
   // la tabla aún no existe) la asistencia se abre igualmente sin invitados.
   const isTrainingOnly = activity.type === "TRAINING";
@@ -303,6 +325,15 @@ export default async function ActivityPage({
           )}
         </div>
       </div>
+
+      {isMatch && (
+        <ScoutingCard
+          activityId={activity.id}
+          opponent={activity.opponent}
+          canEdit={isCoach}
+          initial={scouting}
+        />
+      )}
 
       {degraded && (
         <p className="rounded-lg bg-amarillo/25 px-3 py-2 text-sm text-negro">

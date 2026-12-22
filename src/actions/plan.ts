@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/session";
 import { revalidatePath } from "next/cache";
 import { isoWeekToMonday } from "@/lib/week";
+import { notifyPlanPublished } from "@/lib/notify";
 import type { PlanInput, PlanActivityInput } from "@/lib/types";
 
 async function coach() {
@@ -50,6 +51,22 @@ function validate(input: PlanInput) {
   return null;
 }
 
+// Aviso push de la PRIMERA publicación de una semana. El cambio de
+// firstPublishedAt es atómico (updateMany con condición), de modo que solo una
+// petición "gana" aunque lleguen varias a la vez. Nunca rompe la publicación:
+// si el envío falla, la semana ya está publicada.
+async function announceIfFirstPublication(planId: string) {
+  try {
+    const r = await prisma.weeklyPlan.updateMany({
+      where: { id: planId, firstPublishedAt: null, published: true },
+      data: { firstPublishedAt: new Date() },
+    });
+    if (r.count === 1) await notifyPlanPublished(planId);
+  } catch (err) {
+    console.error("aviso de publicación", planId, err);
+  }
+}
+
 export async function savePlan(input: PlanInput) {
   if (!(await coach())) return { ok: false as const, error: "No autorizado." };
   const err = validate(input);
@@ -66,7 +83,7 @@ export async function savePlan(input: PlanInput) {
     };
 
   try {
-  await prisma.weeklyPlan.create({
+  const created = await prisma.weeklyPlan.create({
     data: {
       weekStart: monday,
       published: input.published,
@@ -83,6 +100,7 @@ export async function savePlan(input: PlanInput) {
     },
   });
   revalidatePath("/planificacion");
+  if (input.published) await announceIfFirstPublication(created.id);
   return { ok: true as const };
   } catch (e) {
     console.error("savePlan", e);
@@ -189,6 +207,18 @@ export async function updatePlan(planId: string, input: PlanInput) {
   revalidatePath(`/planificacion/${planId}`);
   for (const a of input.activities)
     if (a.id) revalidatePath(`/planificacion/actividad/${a.id}`);
+  if (input.published) {
+    // Solo avisa al pasar de borrador a publicada; las ediciones posteriores de
+    // una semana ya publicada nunca generan aviso.
+    if (!current.published) await announceIfFirstPublication(planId);
+    else
+      await prisma.weeklyPlan
+        .updateMany({
+          where: { id: planId, firstPublishedAt: null },
+          data: { firstPublishedAt: new Date() },
+        })
+        .catch(() => undefined);
+  }
   return { ok: true as const };
   } catch (e) {
     // Sin excepciones hacia el cliente: error controlado para que el formulario
@@ -217,7 +247,23 @@ export async function deletePlan(planId: string) {
 
 export async function setPublished(planId: string, published: boolean) {
   if (!(await coach())) return { ok: false as const, error: "No autorizado." };
+  const before = await prisma.weeklyPlan.findUnique({
+    where: { id: planId },
+    select: { published: true },
+  });
   await prisma.weeklyPlan.update({ where: { id: planId }, data: { published } });
   revalidatePath("/planificacion");
+  if (published) {
+    // Ocultar y volver a publicar NO repite el aviso (firstPublishedAt).
+    if (before && !before.published) await announceIfFirstPublication(planId);
+  } else if (before?.published) {
+    // Al ocultar queda constancia de que la semana ya estuvo publicada.
+    await prisma.weeklyPlan
+      .updateMany({
+        where: { id: planId, firstPublishedAt: null },
+        data: { firstPublishedAt: new Date() },
+      })
+      .catch(() => undefined);
+  }
   return { ok: true as const };
 }

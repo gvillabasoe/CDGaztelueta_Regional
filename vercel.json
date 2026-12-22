@@ -6,6 +6,14 @@
     {
       "path": "/api/cron/close-periods",
       "schedule": "0 3 * * *"
+    },
+    {
+      "path": "/api/cron/notify?slot=utc07",
+      "schedule": "0 7 * * *"
+    },
+    {
+      "path": "/api/cron/notify?slot=utc08",
+      "schedule": "0 8 * * *"
     }
   ]
 }

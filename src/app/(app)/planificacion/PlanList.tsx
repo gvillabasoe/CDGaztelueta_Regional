@@ -71,8 +71,22 @@ const todayMadrid = () =>
 const dayMs = (ymd: string) => Date.parse(ymd + "T00:00:00Z");
 
 // Semana inicial: la que contiene hoy; si no, la más cercana a hoy.
-function initialIndex(plans: PlanLite[], today: string) {
+function initialIndex(
+  plans: PlanLite[],
+  today: string,
+  focusPlanId?: string,
+  focusDay?: string,
+) {
   if (plans.length === 0) return 0;
+  // Enlace desde una notificación: día concreto o semana concreta.
+  if (focusDay) {
+    const i = plans.findIndex((p) => p.days.some((d) => d.ymd === focusDay));
+    if (i >= 0) return i;
+  }
+  if (focusPlanId) {
+    const i = plans.findIndex((p) => p.id === focusPlanId);
+    if (i >= 0) return i;
+  }
   const inWeek = plans.findIndex((p) => p.days.some((d) => d.ymd === today));
   if (inWeek >= 0) return inWeek;
   let best = 0;
@@ -104,21 +118,29 @@ const plural = (n: number, one: string, many: string) =>
 export function PlanList({
   isCoach,
   plans,
+  focusPlanId,
+  focusDay,
 }: {
   isCoach: boolean;
   plans: PlanLite[];
+  focusPlanId?: string;
+  focusDay?: string;
 }) {
   const router = useRouter();
   const [busy, setBusy] = React.useState<string | null>(null);
   const [menu, setMenu] = React.useState(false);
   const today = React.useMemo(() => todayMadrid(), []);
 
-  const [idx, setIdx] = React.useState(() => initialIndex(plans, today));
+  const [idx, setIdx] = React.useState(() =>
+    initialIndex(plans, today, focusPlanId, focusDay),
+  );
   const safeIdx = Math.min(idx, Math.max(plans.length - 1, 0));
   const plan: PlanLite | undefined = plans[safeIdx];
-  const [sel, setSel] = React.useState(() =>
-    initialDay(plans[initialIndex(plans, today)], today),
-  );
+  const [sel, setSel] = React.useState(() => {
+    const p = plans[initialIndex(plans, today, focusPlanId, focusDay)];
+    if (focusDay && p?.days.some((d) => d.ymd === focusDay)) return focusDay;
+    return initialDay(p, today);
+  });
 
   // Gesto de deslizar entre días (sigue al dedo; al soltar se asienta).
   const [dx, setDx] = React.useState(0);
@@ -325,6 +347,24 @@ export function PlanList({
             const isSel = d.ymd === day?.ymd;
             const isToday = d.ymd === today;
             const weekend = i >= 5;
+            // Número destacado con el color de la actividad. Si hay varias el
+            // mismo día manda una sola (partido > cena > entrenamiento) y los
+            // puntos de debajo siguen mostrando todos los tipos.
+            const main = types.includes("MATCH")
+              ? "MATCH"
+              : types.includes("DINNER")
+                ? "DINNER"
+                : types.includes("TRAINING")
+                  ? "TRAINING"
+                  : null;
+            const tint =
+              main === "MATCH"
+                ? "bg-dorado/25 font-bold text-[#8a6d0b]"
+                : main === "DINNER"
+                  ? "bg-[#6D28D9]/15 font-bold text-[#5B21B6]"
+                  : main === "TRAINING"
+                    ? "bg-marino/10 font-bold text-marino"
+                    : null;
             return (
               <button
                 key={d.ymd}
@@ -354,11 +394,8 @@ export function PlanList({
                         (isToday
                           ? "ring-2 ring-dorado ring-offset-2 ring-offset-white"
                           : "")
-                      : isToday
-                        ? "text-negro ring-2 ring-inset ring-dorado"
-                        : weekend
-                          ? "text-gris"
-                          : "text-negro")
+                      : (tint ?? (weekend ? "text-gris" : "text-negro")) +
+                        (isToday ? " ring-2 ring-inset ring-dorado" : ""))
                   }
                 >
                   {d.num}

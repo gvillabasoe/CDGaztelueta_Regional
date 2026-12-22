@@ -15,6 +15,7 @@ import {
   Check,
   Search,
   X,
+  FileDown,
 } from "lucide-react";
 import { formatEuro } from "@/lib/format";
 import {
@@ -122,6 +123,11 @@ export function MultasView({
 }) {
   const router = useRouter();
   const [busy, setBusy] = React.useState<string | null>(null);
+
+  // Exportación del resumen mensual en PDF (solo entrenadores).
+  const [exporting, setExporting] = React.useState(false);
+  const [expYear, setExpYear] = React.useState(year);
+  const [expMonth, setExpMonth] = React.useState(month0);
 
   // Buscador (jugadores y entrenadores). Filtra sobre la lista ya ordenada, así
   // que al borrar el texto vuelve el orden: pendientes, pagados y alfabético.
@@ -304,6 +310,65 @@ export function MultasView({
         <button className="btn-gold w-full" onClick={() => setAdding(true)}>
           <Plus size={16} /> Añadir multa
         </button>
+      )}
+
+      {isCoach && (
+        <>
+          <button
+            className="btn-ghost w-full"
+            onClick={() => {
+              setExpYear(year);
+              setExpMonth(month0);
+              setExporting(true);
+            }}
+          >
+            <FileDown size={16} /> Exportar PDF
+          </button>
+          <Sheet open={exporting} onClose={() => setExporting(false)} title="Exportar PDF del mes">
+            <p className="mb-3 text-[13px] text-gris">
+              Genera un resumen visual de las multas del mes elegido, listo para
+              enviar por WhatsApp.
+            </p>
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label className="label">Mes</label>
+                <select
+                  className="field"
+                  value={expMonth}
+                  onChange={(e) => setExpMonth(parseInt(e.target.value, 10))}
+                >
+                  {MONTHS.map((m, i) => (
+                    <option key={m} value={i}>
+                      {m}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="label">Año</label>
+                <select
+                  className="field"
+                  value={expYear}
+                  onChange={(e) => setExpYear(parseInt(e.target.value, 10))}
+                >
+                  {Array.from({ length: 5 }, (_, k) => year - 3 + k).map((y) => (
+                    <option key={y} value={y}>
+                      {y}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+            <a
+              className="btn-primary mt-4 w-full"
+              href={`/api/multas/pdf?y=${expYear}&m=${expMonth + 1}`}
+              download
+              onClick={() => window.setTimeout(() => setExporting(false), 400)}
+            >
+              <FileDown size={16} /> Descargar resumen de {MONTHS[expMonth]} {expYear}
+            </a>
+          </Sheet>
+        </>
       )}
 
       <Sheet open={isCoach && adding} onClose={() => setAdding(false)} title="Nueva multa">

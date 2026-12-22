@@ -12,6 +12,8 @@ import { Avatar } from "@/components/Avatar";
 import { formatDateLong } from "@/lib/format";
 import { RateExercises } from "./RateExercises";
 
+import { NotificationSettings } from "@/components/NotificationSettings";
+
 export const dynamic = "force-dynamic";
 
 export default async function PerfilPage() {
@@ -40,6 +42,7 @@ export default async function PerfilPage() {
             Editar perfil
           </Link>
         </div>
+        <NotificationSettings />
       </div>
     );
   }
@@ -165,6 +168,8 @@ export default async function PerfilPage() {
           <Wallet size={16} /> Mis multas
         </Link>
       </div>
+
+      <NotificationSettings />
     </div>
   );
 }
