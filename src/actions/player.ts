@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/session";
 import { normalizeEmail } from "@/lib/email";
 import { revalidatePath } from "next/cache";
+import { validMaterialGroup } from "@/lib/material";
 import bcrypt from "bcryptjs";
 import type { PlayerFichaInput, PlayerEditInput } from "@/lib/types";
 
@@ -50,6 +51,7 @@ export async function createPlayer(input: PlayerFichaInput) {
     photo: string | null;
     email: string | null;
     phone: string | null;
+    materialGroup: number | null;
     user?: { create: { username: string; password: string; role: "PLAYER" } };
   } = {
     firstName: input.firstName.trim(),
@@ -62,6 +64,7 @@ export async function createPlayer(input: PlayerFichaInput) {
     photo: input.photo || null,
     email: email || null,
     phone: input.phone?.trim() || null,
+    materialGroup: validMaterialGroup(input.materialGroup),
   };
 
   if (wantsAccount) {
@@ -76,6 +79,7 @@ export async function createPlayer(input: PlayerFichaInput) {
   revalidatePath("/equipo");
   revalidatePath("/equipo/gestionar");
   revalidatePath("/liga");
+  revalidatePath("/mas/grupos-material");
   return { ok: true as const };
 }
 
@@ -110,6 +114,7 @@ export async function updatePlayer(id: string, input: PlayerEditInput) {
       email: email || null,
       phone: input.phone?.trim() || null,
       status: input.status,
+      materialGroup: validMaterialGroup(input.materialGroup),
       callups: clamp0(input.callups),
       minutes: clamp0(input.minutes),
       starts: clamp0(input.starts),
@@ -121,5 +126,7 @@ export async function updatePlayer(id: string, input: PlayerEditInput) {
   revalidatePath(`/equipo/${id}`);
   revalidatePath("/equipo/gestionar");
   revalidatePath("/liga");
+  revalidatePath("/mas/grupos-material");
+  revalidatePath("/planificacion");
   return { ok: true as const };
 }

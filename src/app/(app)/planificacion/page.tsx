@@ -5,10 +5,12 @@ import {
   weeklyPlans,
   playerCount,
   pendingPdfActivityIds,
+  currentPlayer,
 } from "@/lib/queries";
 import { formatDateShort } from "@/lib/format";
 import { getMatchExcludedPlayers } from "@/lib/matchEligibility";
 import { prisma } from "@/lib/prisma";
+import { materialMembers } from "@/lib/materialQueries";
 import { PlanList } from "./PlanList";
 
 export const dynamic = "force-dynamic";
@@ -79,6 +81,11 @@ export default async function PlanificacionPage({
     console.error("guestCounts", err);
   }
 
+  // Grupos de material: integrantes y grupo propio (para el aviso personal).
+  const members = await materialMembers();
+  const me = isCoach ? null : await currentPlayer();
+  const myGroup = me?.status === "ACTIVE" ? me.materialGroup : null;
+
   const lite = plans.map((p) => {
     const end = new Date(p.weekStart);
     end.setDate(end.getDate() + 6);
@@ -148,6 +155,8 @@ export default async function PlanificacionPage({
         plans={lite}
         focusPlanId={focusPlanId}
         focusDay={focusDay}
+        members={members}
+        myGroup={myGroup}
       />
     </div>
   );

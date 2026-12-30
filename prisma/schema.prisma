@@ -114,6 +114,8 @@ model Player {
   goalsCount  Int @default(0) // goles marcados
   leaguePoints Int @default(0) // liga interna (6)
 
+  materialGroup Int? // grupo de material 1-4 (null = sin grupo)
+
   attendance      Attendance[]
   exerciseRatings ExerciseRating[]
   calledFor       Activity[]       @relation("Callup")
@@ -143,6 +145,8 @@ model TeamProfile {
   // Se usa al añadir la web a la pantalla de inicio (Android e iOS).
   iconData  Bytes?
   iconMime  String?
+  // Momento de la asignación inicial de los grupos de material (una sola vez).
+  materialSeededAt DateTime?
   updatedAt DateTime @updatedAt
 }
 
@@ -619,7 +623,7 @@ model PushSubscription {
 model NotificationLog {
   id        String   @id @default(cuid())
   key       String   @unique // p. ej. "daily:<userId>:2026-12-22"
-  kind      String // PLAN | FINES | DAILY | TEST
+  kind      String // PLAN | FINES | DAILY | MATERIAL | PDF | TEST
   userId    String?
   status    String   @default("SENDING") // SENDING | SENT | NO_DEVICE | FAILED
   devices   Int      @default(0)

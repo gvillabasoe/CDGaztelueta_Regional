@@ -4,6 +4,7 @@ import {
   backfillFirstPublished,
   runDailyActivityReminders,
   runMonthlyFinesReminders,
+  runWeeklyMaterialReminders,
 } from "@/lib/notify";
 import { pushConfigured } from "@/lib/push";
 
@@ -59,6 +60,12 @@ export async function GET(req: Request) {
   } catch (err) {
     console.error("cron daily", err);
     out.daily = { error: true };
+  }
+  try {
+    out.material = await runWeeklyMaterialReminders(now); // solo actúa los lunes
+  } catch (err) {
+    console.error("cron material", err);
+    out.material = { error: true };
   }
   if (local.day === 1) {
     try {

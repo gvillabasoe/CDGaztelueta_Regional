@@ -17,6 +17,7 @@ import {
   X,
   FileDown,
 } from "lucide-react";
+import { ExportPdfActions } from "./ExportPdfActions";
 import { formatEuro } from "@/lib/format";
 import {
   createFines,
@@ -359,14 +360,12 @@ export function MultasView({
                 </select>
               </div>
             </div>
-            <a
-              className="btn-primary mt-4 w-full"
-              href={`/api/multas/pdf?y=${expYear}&m=${expMonth + 1}`}
-              download
-              onClick={() => window.setTimeout(() => setExporting(false), 400)}
-            >
-              <FileDown size={16} /> Descargar resumen de {MONTHS[expMonth]} {expYear}
-            </a>
+            <ExportPdfActions
+              key={`${expYear}-${expMonth}`}
+              year={expYear}
+              month={expMonth + 1}
+              label={`${MONTHS[expMonth]} ${expYear}`}
+            />
           </Sheet>
         </>
       )}

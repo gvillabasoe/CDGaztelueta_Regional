@@ -23,6 +23,7 @@ export type PlayerFichaInput = {
   photo: string | null; // data URL o null
   email: string | null; // correo (para vincular cuenta)
   phone: string | null; // teléfono opcional
+  materialGroup?: number | null; // grupo de material 1-4
   // Cuenta de acceso OPCIONAL al crear la ficha:
   username: string; // vacío = ficha sin cuenta
   password: string; // vacío = ficha sin cuenta
@@ -40,6 +41,7 @@ export type PlayerEditInput = {
   email: string | null;
   phone: string | null;
   status: PlayerStatus;
+  materialGroup: number | null;
   // Estadísticas (manuales, 7.2)
   callups: number;
   minutes: number;

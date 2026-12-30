@@ -2,9 +2,11 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ChevronLeft } from "lucide-react";
 import { getSession } from "@/lib/session";
-import { teamDocument } from "@/lib/queries";
+import { teamDocument, currentPlayer } from "@/lib/queries";
 import { formatDateTimeShort } from "@/lib/format";
+import { materialMembers } from "@/lib/materialQueries";
 import { DocumentSection } from "../DocumentSection";
+import { GroupsBoard } from "./GroupsBoard";
 
 export const dynamic = "force-dynamic";
 
@@ -14,6 +16,8 @@ export default async function GruposMaterialPage() {
   const isCoach = session.role === "COACH";
 
   const doc = await teamDocument("GRUPOS_MATERIAL");
+  const members = await materialMembers();
+  const me = isCoach ? null : await currentPlayer();
 
   return (
     <div className="space-y-4">
@@ -31,6 +35,8 @@ export default async function GruposMaterialPage() {
           Organización de los grupos encargados del material.
         </p>
       </div>
+
+      <GroupsBoard isCoach={isCoach} members={members} myGroup={me?.materialGroup ?? null} />
 
       <DocumentSection
         kind="GRUPOS_MATERIAL"

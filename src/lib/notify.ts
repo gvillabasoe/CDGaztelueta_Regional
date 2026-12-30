@@ -14,6 +14,7 @@ import {
   previousMonth,
   euro,
 } from "@/lib/madrid";
+import { materialGroupForDate, mondayOfYmd } from "@/lib/material";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Avisos automáticos (push). Cada aviso por destinatario se registra en
@@ -259,6 +260,33 @@ export async function runDailyActivityReminders(now: Date = new Date()) {
     if (r === "sent") sent++;
   });
   return { date: today, activities: todays.length, users: entries.length, sent };
+}
+
+// ── Lunes 09:00: grupo de material de la semana ─────────────────────────────
+
+export async function runWeeklyMaterialReminders(now: Date = new Date()) {
+  const today = madridParts(now).ymd;
+  const monday = mondayOfYmd(today);
+  const group = materialGroupForDate(today);
+  if (today !== monday || group === null) return { week: monday, group, users: 0, sent: 0 };
+
+  const players = await prisma.player.findMany({
+    where: { status: "ACTIVE", userId: { not: null }, materialGroup: group },
+    select: { userId: true },
+  });
+  let sent = 0;
+  await inBatches(players, 10, async (p) => {
+    const userId = p.userId as string;
+    // Clave por usuario y semana: un único aviso semanal.
+    const r = await notifyOnce(`material:${userId}:${monday}`, "MATERIAL", userId, {
+      title: "Esta semana te toca material 🎽",
+      body: "Tu grupo es el encargado del material durante esta semana. Consulta la planificación para más información.",
+      url: `/planificacion?dia=${monday}`,
+      tag: `material-${monday}`,
+    });
+    if (r === "sent") sent++;
+  });
+  return { week: monday, group, users: players.length, sent };
 }
 
 // Marca como "ya publicadas" las semanas visibles antes de existir este

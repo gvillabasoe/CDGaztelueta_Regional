@@ -30,13 +30,11 @@ export async function GET(req: Request) {
 
     // Agrupación por miembro (jugador o cuerpo técnico), igual que la pantalla.
     const map = new Map<string, PdfPerson>();
-    let forgivenTotal = 0;
     for (const f of fines) {
       const key = f.playerId ? `p:${f.playerId}` : f.staffUserId ? `s:${f.staffUserId}` : null;
       if (!key) continue;
       if (f.forgiven) {
         // Las perdonadas no cuentan como deuda ni como generadas.
-        forgivenTotal += f.amount;
         continue;
       }
       let person = map.get(key);
@@ -70,12 +68,11 @@ export async function GET(req: Request) {
       club: (tp?.name || "CD Gaztelueta").toUpperCase(),
       period: `${monthName(month).toUpperCase()} ${year}`,
       people: Array.from(map.values()),
-      forgivenTotal,
-      generatedAt: `${String(nowM.day).padStart(2, "0")}/${String(nowM.month).padStart(2, "0")}/${nowM.year}`,
       crest,
     });
 
-    const file = `multas-${monthName(month)}-${year}.pdf`;
+    const mn = monthName(month);
+    const file = `CD_Gaztelueta_Multas_${mn.charAt(0).toUpperCase()}${mn.slice(1)}_${year}.pdf`;
     return new Response(bytes, {
       headers: {
         "Content-Type": "application/pdf",

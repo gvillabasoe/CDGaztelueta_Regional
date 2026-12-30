@@ -6,6 +6,7 @@ import { Loader2, Star } from "lucide-react";
 import { Switch } from "@/components/Switch";
 import { FormGroup, FormRow } from "@/components/FormGroup";
 import { PhotoPicker } from "@/components/PhotoPicker";
+import { MATERIAL_GROUPS } from "@/lib/material";
 import { POSITIONS } from "./positions";
 import { createPlayer, updatePlayer } from "@/actions/player";
 import type {
@@ -26,6 +27,7 @@ export type FichaData = {
   email: string | null;
   phone: string | null;
   status: PlayerStatus;
+  materialGroup: number | null;
   callups: number;
   minutes: number;
   starts: number;
@@ -45,6 +47,7 @@ const empty: FichaData = {
   email: "",
   phone: "",
   status: "ACTIVE",
+  materialGroup: null,
   callups: 0,
   minutes: 0,
   starts: 0,
@@ -87,6 +90,10 @@ export function FichaForm({
   const [email, setEmail] = React.useState(start.email ?? "");
   const [phone, setPhone] = React.useState(start.phone ?? "");
   const [status, setStatus] = React.useState<PlayerStatus>(start.status);
+
+  const [materialGroup, setMaterialGroup] = React.useState(
+    start.materialGroup != null ? String(start.materialGroup) : "",
+  );
 
   const [username, setUsername] = React.useState("");
   const [password, setPassword] = React.useState("");
@@ -131,6 +138,7 @@ export function FichaForm({
         photo,
         email: email.trim() || null,
         phone: phone.trim() || null,
+        materialGroup: intOrNull(materialGroup),
         username,
         password,
       };
@@ -155,6 +163,7 @@ export function FichaForm({
         email: email.trim() || null,
         phone: phone.trim() || null,
         status,
+        materialGroup: intOrNull(materialGroup),
         callups: int0(callups),
         minutes: int0(minutes),
         starts: int0(starts),
@@ -304,6 +313,25 @@ export function FichaForm({
             })}
           </div>
         )}
+      </div>
+
+      <div className="card p-4">
+        <label className="label" htmlFor="material-group">
+          Grupo de material
+        </label>
+        <select
+          id="material-group"
+          className="field"
+          value={materialGroup}
+          onChange={(e) => setMaterialGroup(e.target.value)}
+        >
+          <option value="">Sin grupo asignado</option>
+          {MATERIAL_GROUPS.map((n) => (
+            <option key={n} value={n}>
+              Grupo {n}
+            </option>
+          ))}
+        </select>
       </div>
 
       {mode === "create" && (

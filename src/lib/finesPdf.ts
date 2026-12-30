@@ -1,8 +1,8 @@
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from "pdf-lib";
 
-// PDF mensual de multas, pensado para compartir por WhatsApp y leerse en el
-// móvil: página estrecha (420 pt), letra grande, pocos datos y colores claros.
-// No es una exportación de tabla: es un documento preparado para los jugadores.
+// PDF mensual de multas, pensado para compartir por WhatsApp: una hoja A4 con
+// una tabla compacta (quién debe, por qué y cuánto). Solo pasa a una segunda
+// página si no cabe con una letra legible.
 
 export type PdfFineItem = {
   concept: string;
@@ -22,25 +22,27 @@ export type FinesPdfInput = {
   club: string; // CD GAZTELUETA
   period: string; // DICIEMBRE 2026
   people: PdfPerson[];
-  forgivenTotal: number;
-  generatedAt: string; // texto ya formateado
   crest?: { bytes: Uint8Array; mime: string } | null;
 };
 
-const W = 420;
-const H = 740;
-const M = 22;
-const BOTTOM = 46;
+const W = 595.28; // A4
+const H = 841.89;
+const M = 28;
+const BOTTOM = 30;
+const HEADER = 62;
+// Tamaños de letra probados de mayor a menor hasta que todo quepa en una hoja.
+const SIZES = [12, 11.5, 11, 10.5, 10, 9.5, 9, 8.5];
+const MULTIPAGE_SIZE = 10;
 
 const MARINO = rgb(0.086, 0.137, 0.247);
 const DORADO = rgb(0.886, 0.761, 0.325);
 const GRIS = rgb(0.42, 0.44, 0.49);
 const NEGRO = rgb(0.1, 0.1, 0.1);
 const VERDE = rgb(0.082, 0.502, 0.239);
-const VERDE_BG = rgb(0.863, 0.988, 0.906);
 const ROJO = rgb(0.725, 0.11, 0.11);
-const ROJO_BG = rgb(0.996, 0.949, 0.949);
-const ROJO_BORDE = rgb(0.996, 0.792, 0.792);
+const ROJO_BG = rgb(0.996, 0.92, 0.92);
+const BLANCO = rgb(1, 1, 1);
+const FILA = rgb(0.965, 0.969, 0.976);
 
 export const euroText = (n: number) => {
   const r = Math.round(n * 100) / 100;
@@ -73,8 +75,30 @@ function safe(font: PDFFont, text: string): string {
   return out;
 }
 
-function roundedPath(w: number, h: number, r: number) {
-  return `M ${r} 0 L ${w - r} 0 Q ${w} 0 ${w} ${r} L ${w} ${h - r} Q ${w} ${h} ${w - r} ${h} L ${r} ${h} Q 0 ${h} 0 ${h - r} L 0 ${r} Q 0 0 ${r} 0 Z`;
+const byName = (a: PdfPerson, b: PdfPerson) =>
+  a.name.localeCompare(b.name, "es", { sensitivity: "base" });
+
+// Parte un texto en líneas que caben en el ancho (también palabras muy largas).
+function wrap(text: string, size: number, f: PDFFont, maxW: number): string[] {
+  const lines: string[] = [];
+  let cur = "";
+  for (let word of safe(f, text.replace(/\s+/g, " ").trim()).split(" ")) {
+    const t = cur ? `${cur} ${word}` : word;
+    if (f.widthOfTextAtSize(t, size) <= maxW) {
+      cur = t;
+      continue;
+    }
+    if (cur) lines.push(cur);
+    while (word.length > 1 && f.widthOfTextAtSize(word, size) > maxW) {
+      let n = word.length - 1;
+      while (n > 1 && f.widthOfTextAtSize(word.slice(0, n), size) > maxW) n--;
+      lines.push(word.slice(0, n));
+      word = word.slice(n);
+    }
+    cur = word;
+  }
+  if (cur) lines.push(cur);
+  return lines;
 }
 
 export async function buildFinesPdf(input: FinesPdfInput): Promise<Uint8Array> {
@@ -95,218 +119,181 @@ export async function buildFinesPdf(input: FinesPdfInput): Promise<Uint8Array> {
     }
   }
 
-  const pending = input.people
-    .filter((p) => p.pending > 0.004)
-    .sort((a, b) => a.name.localeCompare(b.name, "es", { sensitivity: "base" }));
-  const paidAll = input.people
+  const pending = input.people.filter((p) => p.pending > 0.004).sort(byName);
+  const upToDate = input.people
     .filter((p) => p.pending <= 0.004 && p.total > 0)
-    .sort((a, b) => a.name.localeCompare(b.name, "es", { sensitivity: "base" }));
+    .sort(byName);
   const totalGen = input.people.reduce((s, p) => s + p.total, 0);
   const totalPaid = input.people.reduce((s, p) => s + p.paid, 0);
   const totalPend = input.people.reduce((s, p) => s + p.pending, 0);
 
+  const tableW = W - 2 * M;
+  const nameW = tableW * 0.29;
+  const amountW = 72;
+  const motiveW = tableW - nameW - amountW;
+
+  // Medidas de todo el contenido para un tamaño de letra dado.
+  function layout(size: number) {
+    const lh = size * 1.22;
+    const padY = size * 0.34;
+    const rows = pending.map((p) => {
+      const name = wrap(p.staff ? `${p.name} (entrenador)` : p.name, size, bold, nameW - 12);
+      const motive = wrap(
+        p.items
+          .filter((i) => i.pending > 0.004)
+          .map((i) => `${i.concept} (${euroText(i.pending)})`)
+          .join(" · "),
+        size,
+        font,
+        motiveW - 10,
+      );
+      return { p, name, motive, h: Math.max(name.length, motive.length) * lh + 2 * padY };
+    });
+    const paidLines = upToDate.length
+      ? wrap(upToDate.map((p) => p.name).join(" · "), size - 1, font, tableW)
+      : [];
+    const headH = size * 2;
+    const totalH = size * 2.2;
+    const paidH = paidLines.length ? 24 + paidLines.length * (size - 1) * 1.25 : 0;
+    const height =
+      HEADER + 34 + headH + rows.reduce((s, r) => s + r.h, 0) + totalH + paidH + 24;
+    return { size, lh, padY, rows, paidLines, headH, totalH, height };
+  }
+
+  const fit = SIZES.map(layout).find((l) => l.height <= H - BOTTOM);
+  const L = fit ?? layout(MULTIPAGE_SIZE);
+  const size = L.size;
+
   let page!: PDFPage;
   let y = 0;
-  const pages: PDFPage[] = [];
+  const txt = (text: string, x: number, yy: number, s: number, f: PDFFont = font, color = NEGRO) =>
+    page.drawText(safe(f, text), { x, y: yy, size: s, font: f, color });
+  const widthOf = (text: string, s: number, f: PDFFont = font) =>
+    f.widthOfTextAtSize(safe(f, text), s);
+  const rtxt = (text: string, right: number, yy: number, s: number, f: PDFFont = font, color = NEGRO) =>
+    txt(text, right - widthOf(text, s, f), yy, s, f, color);
+  const rect = (yTop: number, h: number, color: ReturnType<typeof rgb>) =>
+    page.drawRectangle({ x: M, y: yTop - h, width: tableW, height: h, color });
 
-  const txt = (
-    text: string,
-    x: number,
-    yy: number,
-    size: number,
-    f: PDFFont = font,
-    color = NEGRO,
-  ) => page.drawText(safe(f, text), { x, y: yy, size, font: f, color });
-  const widthOf = (text: string, size: number, f: PDFFont = font) =>
-    f.widthOfTextAtSize(safe(f, text), size);
-  const rtxt = (text: string, xRight: number, yy: number, size: number, f: PDFFont = font, color = NEGRO) =>
-    txt(text, xRight - widthOf(text, size, f), yy, size, f, color);
-
-  const rrect = (x: number, yTop: number, w: number, h: number, r: number, fill: ReturnType<typeof rgb>, border?: ReturnType<typeof rgb>) =>
-    page.drawSvgPath(roundedPath(w, h, r), {
-      x,
-      y: yTop,
-      color: fill,
-      borderColor: border,
-      borderWidth: border ? 1 : 0,
-    });
-
-  function newPage(first: boolean) {
+  function newPage() {
     page = doc.addPage([W, H]);
-    pages.push(page);
-    if (first) {
-      page.drawRectangle({ x: 0, y: H - 104, width: W, height: 104, color: MARINO });
-      let tx = M;
-      if (crestImg) {
-        rrect(M, H - 20, 64, 64, 14, rgb(1, 1, 1));
-        const dims = crestImg.scaleToFit(54, 54);
-        page.drawImage(crestImg, {
-          x: M + 5 + (54 - dims.width) / 2,
-          y: H - 20 - 64 + 5 + (54 - dims.height) / 2,
-          width: dims.width,
-          height: dims.height,
-        });
-        tx = M + 78;
-      }
-      txt(input.club, tx, H - 52, 24, bold, rgb(1, 1, 1));
-      txt(`MULTAS – ${input.period}`, tx, H - 76, 14, bold, DORADO);
-      y = H - 104 - 20;
-    } else {
-      page.drawRectangle({ x: 0, y: H - 38, width: W, height: 38, color: MARINO });
-      txt(`${input.club} · MULTAS – ${input.period}`, M, H - 24, 11, bold, rgb(1, 1, 1));
-      y = H - 38 - 18;
+    page.drawRectangle({ x: 0, y: H - HEADER, width: W, height: HEADER, color: MARINO });
+    page.drawRectangle({ x: 0, y: H - HEADER - 3, width: W, height: 3, color: DORADO });
+    let tx = M;
+    if (crestImg) {
+      const dims = crestImg.scaleToFit(44, 44);
+      page.drawRectangle({ x: M, y: H - 55, width: 48, height: 48, color: BLANCO });
+      page.drawImage(crestImg, {
+        x: M + (48 - dims.width) / 2,
+        y: H - 55 + (48 - dims.height) / 2,
+        width: dims.width,
+        height: dims.height,
+      });
+      tx = M + 60;
     }
+    txt(input.club, tx, H - 30, 19, bold, BLANCO);
+    txt(`MULTAS – ${input.period}`, tx, H - 49, 12, bold, DORADO);
+    y = H - HEADER - 12;
   }
-  const ensure = (h: number) => {
-    if (y - h < BOTTOM) newPage(false);
+
+  function tableHead() {
+    rect(y, L.headH, MARINO);
+    const base = y - L.headH / 2 - size * 0.34;
+    txt("JUGADOR", M + 6, base, size - 1.5, bold, BLANCO);
+    txt("MOTIVO DE LAS MULTAS", M + nameW + 4, base, size - 1.5, bold, BLANCO);
+    rtxt("PENDIENTE", W - M - 6, base, size - 1.5, bold, BLANCO);
+    y -= L.headH;
+  }
+
+  newPage();
+
+  // Resumen del mes en una sola línea.
+  const summary: [string, number, ReturnType<typeof rgb>][] = [
+    ["Total generado", totalGen, MARINO],
+    ["Total pagado", totalPaid, VERDE],
+    ["Total pendiente", totalPend, ROJO],
+  ];
+  summary.forEach(([label, val, color], i) => {
+    const x = M + (i * tableW) / 3;
+    txt(`${label}:`, x, y - 13, 10, font, GRIS);
+    txt(euroText(val), x + widthOf(`${label}:`, 10) + 5, y - 13.5, 13, bold, color);
+  });
+  y -= 24;
+
+  const ensure = (h: number, withHead = false) => {
+    if (y - h >= BOTTOM) return;
+    newPage();
+    if (withHead) tableHead();
   };
 
-  function pill(label: string, color: ReturnType<typeof rgb>, bg: ReturnType<typeof rgb>) {
-    ensure(40);
-    const w = widthOf(label, 11, bold) + 24;
-    rrect(M, y, w, 22, 11, bg);
-    txt(label, M + 12, y - 15, 11, bold, color);
-    y -= 22 + 12;
-  }
-
-  function wrap(text: string, size: number, f: PDFFont, maxW: number): string[] {
-    const words = safe(f, text).split(/\s+/);
-    const lines: string[] = [];
-    let cur = "";
-    for (const w of words) {
-      const t = cur ? `${cur} ${w}` : w;
-      if (f.widthOfTextAtSize(t, size) <= maxW) cur = t;
-      else {
-        if (cur) lines.push(cur);
-        cur = w;
-      }
-    }
-    if (cur) lines.push(cur);
-    return lines;
-  }
-
-  // ── Primera página: cabecera y resumen ───────────────────────────────────
-  newPage(true);
-  const gap = 8;
-  const bw = (W - 2 * M - 2 * gap) / 3;
-  const kpis: [string, number, ReturnType<typeof rgb>, ReturnType<typeof rgb>][] = [
-    ["TOTAL GENERADO", totalGen, MARINO, rgb(0.906, 0.922, 0.949)],
-    ["TOTAL PAGADO", totalPaid, VERDE, VERDE_BG],
-    ["TOTAL PENDIENTE", totalPend, ROJO, ROJO_BG],
-  ];
-  kpis.forEach(([label, val, col, bg], i) => {
-    const x = M + i * (bw + gap);
-    rrect(x, y, bw, 64, 14, bg);
-    txt(label, x + 10, y - 20, 8.5, bold, col);
-    txt(euroText(val), x + 10, y - 47, val >= 1000 ? 17 : 21, bold, col);
-  });
-  y -= 64 + 22;
-
-  // ── PENDIENTES ───────────────────────────────────────────────────────────
   if (pending.length > 0) {
-    pill(`PENDIENTES · ${pending.length}`, ROJO, rgb(0.996, 0.886, 0.886));
-    const MAX_ROWS = 16; // una persona con muchas multas se reparte en varias tarjetas
-    for (const p of pending) {
-      const open = p.items.filter((i) => i.pending > 0.004);
-      const rowH = (i: PdfFineItem) => (i.paid > 0.004 ? 36 : 24);
-      const chunks: PdfFineItem[][] = [];
-      for (let k = 0; k < open.length; k += MAX_ROWS) chunks.push(open.slice(k, k + MAX_ROWS));
-      chunks.forEach((chunk, ci) => {
-        const last = ci === chunks.length - 1;
-        const headH = 40;
-        const footH = last ? 40 : 10;
-        const rowsH = chunk.reduce((s2, i) => s2 + rowH(i), 0);
-        const cardH = headH + rowsH + footH;
-        ensure(cardH + 14);
-        // Tarjeta completa (fondo + borde) dibujada ANTES del texto.
-        rrect(M, y, W - 2 * M, cardH, 14, ROJO_BG, ROJO_BORDE);
-        const title = ci === 0 ? p.name : `${p.name} (continuación)`;
-        txt(title, M + 14, y - 26, 15, bold, NEGRO);
-        if (p.staff && ci === 0) {
-          const nw = widthOf(title, 15, bold);
-          txt("ENTRENADOR", M + 14 + nw + 8, y - 25, 8, bold, GRIS);
-        }
-        let yy = y - headH;
-        for (const it of chunk) {
-          const label = it.concept.length > 34 ? it.concept.slice(0, 33) + "…" : it.concept;
-          txt("•", M + 16, yy - 14, 12, bold, ROJO);
-          txt(label, M + 30, yy - 14, 12.5, font, NEGRO);
-          rtxt(euroText(it.pending), W - M - 16, yy - 14, 13, bold, ROJO);
-          if (it.paid > 0.004)
-            txt(`Multa de ${euroText(it.amount)} · pagados ${euroText(it.paid)}`, M + 30, yy - 28, 9, font, GRIS);
-          yy -= rowH(it);
-        }
-        if (last) {
-          page.drawLine({
-            start: { x: M + 14, y: yy + 2 },
-            end: { x: W - M - 14, y: yy + 2 },
-            thickness: 0.8,
-            color: ROJO_BORDE,
-          });
-          txt("TOTAL PENDIENTE", M + 14, yy - 22, 10.5, bold, ROJO);
-          rtxt(euroText(p.pending), W - M - 16, yy - 24, 16, bold, ROJO);
-        }
-        y -= cardH + 12;
-      });
-    }
-  }
-
-  // ── PAGADOS ──────────────────────────────────────────────────────────────
-  if (paidAll.length > 0) {
-    y -= 4;
-    pill(`PAGADOS · ${paidAll.length}`, VERDE, rgb(0.8, 0.953, 0.847));
-    for (const p of paidAll) {
-      ensure(42);
-      rrect(M, y, W - 2 * M, 36, 12, VERDE_BG);
-      // Marca de verificación dibujada (la fuente estándar no incluye «✓»).
-      page.drawCircle({ x: M + 20, y: y - 18, size: 9, color: VERDE });
-      page.drawLine({ start: { x: M + 15.5, y: y - 18 }, end: { x: M + 19, y: y - 21.5 }, thickness: 2, color: rgb(1, 1, 1) });
-      page.drawLine({ start: { x: M + 19, y: y - 21.5 }, end: { x: M + 25, y: y - 14 }, thickness: 2, color: rgb(1, 1, 1) });
-      txt(p.name, M + 38, y - 22, 12.5, bold, NEGRO);
-      rtxt("PAGADO", W - M - 12, y - 22, 10.5, bold, VERDE);
-      y -= 36 + 7;
-    }
-  }
-
-  if (pending.length === 0 && paidAll.length === 0) {
-    ensure(60);
-    txt("No hay multas registradas en este mes.", M, y - 20, 13, font, GRIS);
-    y -= 50;
-  }
-
-  // ── Cierre ───────────────────────────────────────────────────────────────
-  ensure(130);
-  y -= 8;
-  rrect(M, y, W - 2 * M, 54, 16, ROJO_BG, ROJO_BORDE);
-  txt("Total pendiente del equipo", M + 16, y - 22, 11, bold, ROJO);
-  rtxt(euroText(totalPend), W - M - 16, y - 38, 24, bold, ROJO);
-  y -= 54 + 16;
-  const note = "Consulta el detalle actualizado de tus multas en la aplicación del CD Gaztelueta.";
-  for (const line of wrap(note, 10.5, font, W - 2 * M)) {
-    txt(line, M, y - 10, 10.5, font, GRIS);
-    y -= 14;
-  }
-  if (input.forgivenTotal > 0.004) {
-    y -= 4;
-    for (const line of wrap(`Multas perdonadas este mes: ${euroText(input.forgivenTotal)} (no cuentan como deuda).`, 9.5, font, W - 2 * M)) {
-      txt(line, M, y - 10, 9.5, font, GRIS);
-      y -= 13;
-    }
-  }
-  y -= 6;
-  txt(`Generado el ${input.generatedAt}`, M, y - 10, 9, font, GRIS);
-
-  // Numeración de páginas
-  pages.forEach((pg, i) => {
-    const t = `${i + 1}/${pages.length}`;
-    pg.drawText(t, {
-      x: W - M - font.widthOfTextAtSize(t, 9),
-      y: 20,
-      size: 9,
-      font,
-      color: GRIS,
+    tableHead();
+    L.rows.forEach((r, i) => {
+      // Una persona con tantas multas que no cabe en una hoja se continúa.
+      const maxLines = Math.floor((H - HEADER - 60 - L.headH - 2 * L.padY) / L.lh);
+      const count = Math.max(r.name.length, r.motive.length);
+      for (let from = 0; from < count; from += maxLines) {
+        const n = Math.min(maxLines, count - from);
+        const h = n * L.lh + 2 * L.padY;
+        ensure(h, true);
+        if (i % 2 === 1) rect(y, h, FILA);
+        const first = y - L.padY - size * 0.9;
+        const name = from === 0 ? r.name : [`${r.p.name} (cont.)`];
+        name.slice(0, n).forEach((line, k) => txt(line, M + 6, first - k * L.lh, size, bold));
+        r.motive
+          .slice(from, from + n)
+          .forEach((line, k) => txt(line, M + nameW + 4, first - k * L.lh, size));
+        if (from === 0) rtxt(euroText(r.p.pending), W - M - 6, first, size + 0.5, bold, ROJO);
+        y -= h;
+      }
     });
-  });
+    ensure(L.totalH, true);
+    rect(y, L.totalH, ROJO_BG);
+    const base = y - L.totalH / 2 - size * 0.36;
+    txt("TOTAL PENDIENTE", M + 6, base, size + 0.5, bold, ROJO);
+    rtxt(euroText(totalPend), W - M - 6, base, size + 2, bold, ROJO);
+    y -= L.totalH;
+  } else {
+    txt(
+      upToDate.length ? "No hay pagos pendientes este mes." : "No hay multas registradas en este mes.",
+      M,
+      y - 18,
+      12,
+      font,
+      GRIS,
+    );
+    y -= 30;
+  }
+
+  if (L.paidLines.length > 0) {
+    const lh = (size - 1) * 1.25;
+    ensure(24 + lh);
+    y -= 18;
+    txt("AL CORRIENTE DE PAGO:", M, y, size - 0.5, bold, VERDE);
+    y -= 4;
+    for (const line of L.paidLines) {
+      ensure(lh);
+      y -= lh;
+      txt(line, M, y, size - 1, font, VERDE);
+    }
+  }
+
+  ensure(20);
+  txt(
+    "Consulta el detalle actualizado de tus multas en la aplicación del CD Gaztelueta.",
+    M,
+    y - 18,
+    8.5,
+    font,
+    GRIS,
+  );
+
+  const pages = doc.getPages();
+  if (pages.length > 1)
+    pages.forEach((pg, i) => {
+      const t = `${i + 1}/${pages.length}`;
+      pg.drawText(t, { x: W - M - font.widthOfTextAtSize(t, 9), y: 14, size: 9, font, color: GRIS });
+    });
 
   return doc.save();
 }

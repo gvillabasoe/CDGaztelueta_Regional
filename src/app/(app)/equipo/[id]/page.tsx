@@ -57,6 +57,7 @@ export default async function FichaPage({
       email: p.email,
       phone: p.phone,
       status: (p.status ?? "ACTIVE") as "ACTIVE" | "INACTIVE" | "PENDING",
+      materialGroup: p.materialGroup,
       callups: p.callups ?? 0,
       minutes: p.minutes ?? 0,
       starts: p.starts ?? 0,
@@ -118,6 +119,11 @@ export default async function FichaPage({
               {p.age != null && (
                 <span className="chip bg-beige text-negro">{p.age} años</span>
               )}
+              <span className="chip bg-beige text-negro">
+                {p.materialGroup
+                  ? `Grupo de material ${p.materialGroup}`
+                  : "Sin grupo de material"}
+              </span>
               {(p.positions ?? []).map((pos) => (
                 <span key={pos} className="chip bg-dorado/20 text-marino">
                   {pos}

@@ -19,6 +19,8 @@ import {
   Sun,
 } from "lucide-react";
 import { setPublished, deletePlan } from "@/actions/plan";
+import { mondayOfYmd, type MaterialMember } from "@/lib/material";
+import { MaterialWeek } from "./MaterialWeek";
 
 export type ActivityLite = {
   id: string;
@@ -121,11 +123,15 @@ export function PlanList({
   plans,
   focusPlanId,
   focusDay,
+  members,
+  myGroup,
 }: {
   isCoach: boolean;
   plans: PlanLite[];
   focusPlanId?: string;
   focusDay?: string;
+  members: MaterialMember[];
+  myGroup: number | null;
 }) {
   const router = useRouter();
   const [busy, setBusy] = React.useState<string | null>(null);
@@ -166,12 +172,21 @@ export function PlanList({
     router.refresh();
   }
 
+  // Si la semana en curso no tiene planificación, el grupo de material (y el
+  // aviso) se muestran igualmente.
+  const currentWeek = plans.some((p) => p.days.some((d) => d.ymd === today)) ? null : (
+    <MaterialWeek monday={mondayOfYmd(today)} today={today} members={members} myGroup={myGroup} />
+  );
+
   if (plans.length === 0 || !plan) {
     return (
-      <div className="card p-6 text-center text-sm text-gris">
-        {isCoach
-          ? "Todavía no has creado ninguna planificación."
-          : "Todavía no hay planificaciones publicadas."}
+      <div className="space-y-4">
+        {currentWeek}
+        <div className="card p-6 text-center text-sm text-gris">
+          {isCoach
+            ? "Todavía no has creado ninguna planificación."
+            : "Todavía no hay planificaciones publicadas."}
+        </div>
       </div>
     );
   }
@@ -256,6 +271,7 @@ export function PlanList({
 
   return (
     <div className="space-y-4">
+      {currentWeek}
       {/* Semana: cristal con selector de semana y tira de 7 días */}
       <div className="glass rounded-[26px] p-3 pb-2.5">
         <div className="mb-2.5 flex items-center gap-1.5 px-1">
@@ -421,6 +437,14 @@ export function PlanList({
           })}
         </div>
       </div>
+
+      <MaterialWeek
+        key={plan.id}
+        monday={plan.days[0].ymd}
+        today={today}
+        members={members}
+        myGroup={myGroup}
+      />
 
       {/* Día seleccionado (se puede deslizar a izquierda/derecha) */}
       <div
